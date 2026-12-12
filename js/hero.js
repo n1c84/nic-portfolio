@@ -65,6 +65,22 @@
     hero.style.setProperty("--hero-accent", slide.dataset.accent);
     hero.dataset.tone = tone;
     document.body.classList.toggle("hero-tone-light", tone === "light");
+
+    // The nav lives outside .hero, so hand it the accent on the root.
+    const root = document.documentElement.style;
+    root.setProperty("--nav-accent", slide.dataset.accent);
+    root.setProperty("--nav-accent-ink", inkOn(slide.dataset.accent));
+  }
+
+  // Dark or light text, whichever reads better on a filled accent button.
+  function inkOn(hex) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const lin = (c) => {
+      c /= 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    return L > 0.18 ? "#111113" : "#F3F1EC";
   }
 
   function writeCaption(slide) {
@@ -130,7 +146,12 @@
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
       onScreen = entries[0].isIntersecting;
+      // Nav follows the project colour only while the hero is in view;
+      // below it, the rest of the page is gold, so the nav goes back to gold.
+      document.body.classList.toggle("hero-in-view", onScreen);
     }, { threshold: 0.15 }).observe(hero);
+  } else {
+    document.body.classList.add("hero-in-view");
   }
 
   /* ---------- Timer: one clock drives both the rail and the change ---------- */
@@ -148,6 +169,7 @@
 
   /* ---------- Boot: first project appears already settled ---------- */
   hero.classList.add("is-booting");
+  document.body.classList.add("hero-in-view");
   show(0, true);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => hero.classList.remove("is-booting"));
