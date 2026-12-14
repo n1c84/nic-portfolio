@@ -109,6 +109,15 @@ await test("no sideways scrolling on a phone", async () => {
   await ctx.close();
 });
 
+await test("pipeline card labels what goes in and what comes out", async () => {
+  const { page, ctx } = await open();
+  for (const label of ["Goes in", "Comes out"]) {
+    const el = page.locator(".pipeline", { hasText: label });
+    assert(await el.count() === 1 && await page.getByText(label, { exact: true }).isVisible(), `"${label}" is not shown on the pipeline card`);
+  }
+  await ctx.close();
+});
+
 await test("pull to refresh blurs and dims the page, then refreshes", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();

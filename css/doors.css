@@ -144,7 +144,7 @@
   position: absolute;
   top: clamp(1.75rem, 3.2vw, 3.25rem);
   right: clamp(1.75rem, 3.2vw, 3.25rem);
-  width: min(420px, 56%);
+  width: min(490px, 64%);
   box-sizing: border-box;
   padding: 1rem 1.1rem 1.1rem;
   border-radius: 18px;
@@ -187,9 +187,58 @@
 }
 .pipeline__flow {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) 2.4rem minmax(0, 1.6fr);
-  align-items: center;
-  gap: 0.7rem;
+  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.8fr);
+  align-items: end;
+  gap: 0.75rem;
+}
+.pipeline__cap {
+  margin: 0 0 0.45rem;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.pipeline__col:last-child .pipeline__cap {
+  color: var(--hero-accent);
+}
+/* The arrow: a line from the inputs, through the AI, to the outputs */
+.pipeline__mid {
+  position: relative;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  margin-top: 1.1rem;
+  padding: 0 0.35rem;
+}
+.pipeline__mid::before {
+  content: "";
+  position: absolute;
+  top: 1.2rem;
+  left: -0.75rem;
+  right: -0.75rem;
+  height: 1px;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(243, 241, 236, 0.2), var(--hero-accent));
+}
+.pipeline__mid::after {
+  content: "";
+  position: absolute;
+  top: calc(1.2rem - 3px);
+  right: -0.75rem;
+  border: 3.5px solid transparent;
+  border-left: 5px solid var(--hero-accent);
+  border-right: 0;
+}
+.pipeline__ai {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--fg-faint);
+}
+.pipeline.is-done .pipeline__ai {
+  color: var(--hero-accent);
 }
 .pipeline__group {
   list-style: none;
@@ -227,6 +276,36 @@
   color: var(--hero-ink);
   border-color: color-mix(in srgb, var(--hero-accent) 55%, transparent);
   background: color-mix(in srgb, var(--hero-accent) 13%, transparent);
+}
+.pipeline__col:first-child .pipeline__group li {
+  border-style: dashed;
+}
+.pipeline__col:first-child .pipeline__group li::before {
+  display: none; /* inputs are dropped in, not ticked off */
+}
+/* Tighter chips when the card is narrow, so no label is cut short */
+.pipeline {
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .pipeline__group li {
+    padding: 0.38rem 0.45rem;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+  }
+  .pipeline__flow {
+    gap: 0.55rem;
+  }
+}
+.pipeline__group--out li.is-on::before {
+  content: "\2713";
+  width: auto;
+  height: auto;
+  border: 0;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--hero-accent);
+  opacity: 1;
 }
 .pipeline__group--out li:not(.is-on) {
   transform: translateY(3px);
@@ -427,9 +506,12 @@
   .pipeline__flow {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pipeline__engine {
-    justify-self: center;
-    transform: rotate(90deg);
+  .pipeline__mid {
+    margin: 0;
+  }
+  .pipeline__mid::before,
+  .pipeline__mid::after {
+    display: none;
   }
   .door__actions .btn {
     flex: 1 1 100%;

@@ -68,17 +68,26 @@
         <div class="pipeline" data-pipeline>
           <p class="pipeline__head"><span class="pipeline__dot" aria-hidden="true"></span>Live build <span>Trade brand pack generator</span></p>
           <div class="pipeline__flow">
-            <ul class="pipeline__group" aria-label="Goes in">
-              <li data-step>Profile</li>
-              <li data-step>Logo</li>
-            </ul>
-            <span class="pipeline__engine" data-step aria-hidden="true"><span></span></span>
-            <ul class="pipeline__group pipeline__group--out" aria-label="Comes out">
-              <li data-step>Quote</li>
-              <li data-step>Invoice</li>
-              <li data-step>Prices</li>
-              <li data-step>Guide</li>
-            </ul>
+            <div class="pipeline__col">
+              <p class="pipeline__cap">Goes in</p>
+              <ul class="pipeline__group">
+                <li data-step>Brand profile</li>
+                <li data-step>Logo</li>
+              </ul>
+            </div>
+            <div class="pipeline__mid" aria-hidden="true">
+              <span class="pipeline__engine" data-step><span></span></span>
+              <span class="pipeline__ai">AI</span>
+            </div>
+            <div class="pipeline__col">
+              <p class="pipeline__cap">Comes out</p>
+              <ul class="pipeline__group pipeline__group--out">
+                <li data-step>Quote</li>
+                <li data-step>Invoice</li>
+                <li data-step>Price list</li>
+                <li data-step>Brand guide</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
