@@ -1,0 +1,135 @@
+/* ============================================
+   Pull to refresh (touch screens only; driven by js/pull.js).
+   The page dims and blurs behind a gold ring that fills as you pull.
+   ============================================ */
+
+html {
+  /* Switch off the browser's own pull to refresh and bounce at the top */
+  overscroll-behavior-y: none;
+}
+
+.ptr {
+  --p: 0; /* pull progress, 0 to 1 */
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  pointer-events: none;
+}
+
+.ptr__veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(0.7);
+  backdrop-filter: blur(14px) saturate(0.7);
+  opacity: 0;
+}
+
+.ptr__badge {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 1.5rem);
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(20, 20, 24, 0.75);
+  border: 1px solid rgba(243, 241, 236, 0.12);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  transform: translate(-50%, calc(var(--p) * 90px - 110%)) scale(calc(0.7 + var(--p) * 0.3));
+  opacity: min(1, calc(var(--p) * 2));
+}
+.ptr__badge svg {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+}
+.ptr__track,
+.ptr__ring {
+  fill: none;
+  stroke-width: 2;
+}
+.ptr__track {
+  stroke: rgba(243, 241, 236, 0.1);
+}
+.ptr__ring {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 157;
+  stroke-dashoffset: calc(157 - var(--p) * 157);
+}
+.ptr__badge span {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.35rem;
+  color: var(--accent);
+  transform: rotate(calc(var(--p) * 180deg - 180deg));
+}
+
+.ptr__label {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 1.5rem + 56px + 0.9rem);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(243, 241, 236, 0.85);
+  transform: translateY(calc(var(--p) * 90px - 40px));
+  opacity: calc(var(--p) * 1.4 - 0.4);
+}
+
+/* Ready to let go: the ring glows */
+.ptr.is-armed .ptr__badge {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 14%, transparent), 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+}
+
+/* Refreshing: the ring spins at rest below the nav */
+.ptr.is-refreshing .ptr__ring {
+  stroke-dashoffset: 110;
+  transform-origin: 50% 50%;
+  animation: ptrSpin 0.8s linear infinite;
+}
+@keyframes ptrSpin {
+  to { transform: rotate(1turn); }
+}
+
+/* Springs back when released short of the threshold */
+.ptr.is-settling .ptr__veil,
+.ptr.is-settling .ptr__badge,
+.ptr.is-settling .ptr__label {
+  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+}
+
+/* The page itself eases down a little under your finger */
+body.is-pulling .hero,
+body.is-pulling main {
+  transform: translateY(calc(var(--ptr-p, 0) * 28px));
+}
+body.ptr-settling .hero,
+body.ptr-settling main {
+  transition: transform 0.45s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptr__badge,
+  .ptr__label {
+    transform: translate(-50%, 0);
+  }
+  .ptr__label {
+    transform: none;
+  }
+  .ptr.is-refreshing .ptr__ring {
+    animation: none;
+  }
+  body.is-pulling .hero,
+  body.is-pulling main {
+    transform: none;
+  }
+}

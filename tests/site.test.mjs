@@ -109,6 +109,30 @@ await test("no sideways scrolling on a phone", async () => {
   await ctx.close();
 });
 
+await test("pull to refresh blurs and dims the page, then refreshes", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto(URL_, { waitUntil: "load" });
+  await page.waitForTimeout(300);
+  const touch = (type, y) => page.evaluate(([type, y]) => {
+    const t = new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y });
+    document.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true }));
+  }, [type, y]);
+  assert(await page.$eval("html", (h) => getComputedStyle(h).overscrollBehaviorY) === "none", "browser's own pull to refresh is not switched off");
+  await touch("touchstart", 120);
+  await touch("touchmove", 260);
+  await touch("touchmove", 420);
+  const veil = await page.$eval(".ptr__veil", (v) => ({ o: +getComputedStyle(v).opacity, f: getComputedStyle(v).backdropFilter }));
+  assert(veil.o > 0.3, `veil opacity ${veil.o} is too low to dim the page`);
+  assert(/blur/.test(veil.f), "veil does not blur the page");
+  assert(await page.$eval(".ptr", (p) => p.classList.contains("is-armed")), "indicator does not show it is ready to refresh");
+  await page.evaluate(() => document.addEventListener("ptr:refresh", (e) => { e.preventDefault(); window.__refreshed = true; }));
+  await touch("touchend", 420);
+  await page.waitForTimeout(900);
+  assert(await page.evaluate(() => window.__refreshed === true), "releasing did not refresh");
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 console.log(failures ? `\n${failures} failing` : "\nall passing");

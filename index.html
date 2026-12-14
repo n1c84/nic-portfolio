@@ -14,10 +14,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/style.css" />
 <link rel="stylesheet" href="css/doors.css" />
+<link rel="stylesheet" href="css/pull.css" />
 </head>
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
+
+<!-- Pull to refresh (touch screens). The browser's own version is switched
+     off so this one can dim and blur the page instead. js/pull.js -->
+<div class="ptr" aria-hidden="true">
+  <div class="ptr__veil"></div>
+  <div class="ptr__badge">
+    <svg viewBox="0 0 56 56"><circle class="ptr__track" cx="28" cy="28" r="25" /><circle class="ptr__ring" cx="28" cy="28" r="25" /></svg>
+    <span>N</span>
+  </div>
+  <p class="ptr__label">Pull to refresh</p>
+</div>
 
 <nav class="site-nav">
   <div class="site-nav__pill">
@@ -555,6 +567,7 @@
 <script defer src="js/main.js"></script>
 <script defer src="js/hero.js"></script>
 <script defer src="js/fluid.js"></script>
+<script defer src="js/pull.js"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>
