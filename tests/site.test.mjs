@@ -1,0 +1,115 @@
+// Browser checks for the Build & Design homepage.
+// Run: cd tests && npm install && CHROME=/path/to/chrome npm test
+// Serves the site root on a local port and drives Chrome with Playwright.
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
+
+const server = http.createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
+  const file = join(ROOT, path.endsWith("/") ? path + "index.html" : path);
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
+    res.end(body);
+  } catch {
+    res.writeHead(404); res.end();
+  }
+});
+await new Promise((r) => server.listen(0, r));
+const URL_ = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome" });
+let failures = 0;
+async function test(name, fn) {
+  try { await fn(); console.log(`ok   ${name}`); }
+  catch (e) { failures++; console.log(`FAIL ${name}\n     ${e.message}`); }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+async function open(opts = {}) {
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, reducedMotion: opts.reducedMotion || "no-preference" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !/fonts\.(googleapis|gstatic)/.test(m.text()) && errors.push(m.text()));
+  await page.goto(URL_, { waitUntil: "load" });
+  await page.waitForTimeout(400);
+  return { page, ctx, errors };
+}
+
+await test("nav reads Build and Design, with no About link", async () => {
+  const { page, ctx } = await open();
+  const links = await page.$$eval(".site-nav__links a", (as) => as.map((a) => a.textContent.trim()));
+  assert(JSON.stringify(links) === JSON.stringify(["Build", "Design"]), `nav links were ${JSON.stringify(links)}`);
+  await ctx.close();
+});
+
+await test("hero has a Build door before a Design door", async () => {
+  const { page, ctx } = await open();
+  const doors = await page.$$eval(".hero [data-door]", (d) => d.map((x) => x.dataset.door));
+  assert(JSON.stringify(doors) === JSON.stringify(["build", "design"]), `doors were ${JSON.stringify(doors)}`);
+  await ctx.close();
+});
+
+await test("Build door CTA asks what eats your week and opens an email", async () => {
+  const { page, ctx } = await open();
+  const cta = page.locator('.hero [data-door="build"] a', { hasText: "Tell me what eats your week" });
+  assert(await cta.count() === 1, "CTA not found in the Build door");
+  assert((await cta.getAttribute("href")).startsWith("mailto:"), "CTA is not a mailto link");
+  await ctx.close();
+});
+
+await test("Build section features the brand pack generator", async () => {
+  const { page, ctx } = await open();
+  const text = (await page.textContent("#build")) || "";
+  assert(/brand pack generator/i.test(text), "#build missing or lacks the brand pack generator");
+  await ctx.close();
+});
+
+await test("Build door takes the colour of the project on show", async () => {
+  const { page, ctx } = await open();
+  const accent = () => page.$eval(".hero", (h) => getComputedStyle(h).getPropertyValue("--build-accent").trim());
+  const before = await accent();
+  const buttons = page.locator(".hero-rail button");
+  const current = await buttons.evaluateAll((bs) => bs.findIndex((b) => b.getAttribute("aria-current") === "true"));
+  await buttons.nth((current + 1) % 7).click();
+  await page.waitForTimeout(200);
+  const after = await accent();
+  assert(before !== after, `accent did not change (${before})`);
+  const fluid = await page.$eval('[data-door="build"] .fluid', (c) => c.dataset.colour);
+  assert(fluid && fluid.toLowerCase() === after.toLowerCase(), `fluid colour ${fluid} did not follow accent ${after}`);
+  await ctx.close();
+});
+
+await test("fluid motion is running, and stops under reduced motion", async () => {
+  let { page, ctx } = await open();
+  assert(await page.$eval(".fluid", (c) => c.dataset.state) === "running", "fluid is not running");
+  await ctx.close();
+  ({ page, ctx } = await open({ reducedMotion: "reduce" }));
+  assert(await page.$eval(".fluid", (c) => c.dataset.state) === "still", "fluid should be still under reduced motion");
+  await ctx.close();
+});
+
+await test("no page errors on desktop", async () => {
+  const { ctx, errors } = await open();
+  assert(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("no sideways scrolling on a phone", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert(over <= 0, `page is ${over}px wider than the phone`);
+  await ctx.close();
+});
+
+await browser.close();
+server.close();
+console.log(failures ? `\n${failures} failing` : "\nall passing");
+process.exit(failures ? 1 : 0);
