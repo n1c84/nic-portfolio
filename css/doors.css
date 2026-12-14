@@ -728,3 +728,16 @@
     animation: none;
   }
 }
+
+/* ---------- Nav: Build and Design read as the two doors, so they are set
+   larger than the old Work / About links ---------- */
+.site-nav__links {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@media (max-width: 600px) {
+  .site-nav__links {
+    font-size: 0.88rem;
+  }
+}
