@@ -1,0 +1,152 @@
+/* ============================================================
+   Folded sections
+   Design projects and About start as slim strips so the Build
+   work leads the page. Each strip opens in place when chosen.
+   Without JS nothing is folded, so every section still reads.
+   ============================================================ */
+(() => {
+  const posters = [...document.querySelectorAll("#work .poster")];
+  const about = document.getElementById("about");
+  if (!posters.length && !about) return;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let uid = 0;
+
+  // Moves an element's children into bar + clipped panel.
+  function fold(host, bar, content) {
+    const id = `fold-${++uid}`;
+    const panel = document.createElement("div");
+    panel.className = "fold__panel";
+    panel.id = id;
+    const clip = document.createElement("div");
+    clip.className = "fold__clip";
+    clip.append(...content);
+    panel.append(clip);
+    bar.setAttribute("aria-controls", id);
+    bar.setAttribute("aria-expanded", "false");
+    panel.inert = true;
+    host.classList.add("is-folded");
+    host.prepend(bar);
+    bar.after(panel);
+    bar.addEventListener("click", () => toggle(host));
+    return host;
+  }
+
+  function setOpen(host, open) {
+    const bar = host.querySelector(":scope > .fold__bar");
+    const panel = host.querySelector(":scope > .fold__panel");
+    if (!bar || bar.getAttribute("aria-expanded") === String(open)) return;
+    bar.setAttribute("aria-expanded", String(open));
+    host.classList.toggle("is-open", open);
+    host.classList.toggle("is-folded", !open);
+    panel.inert = !open;
+    refreshLater(panel);
+    syncAll();
+  }
+
+  const toggle = (host) => setOpen(host, !host.classList.contains("is-open"));
+
+  // Scroll-driven animations measure positions, so re-measure once sizes settle.
+  function refreshLater(panel) {
+    const refresh = () => window.ScrollTrigger && window.ScrollTrigger.refresh();
+    if (reduce.matches) return refresh();
+    panel.addEventListener("transitionend", refresh, { once: true });
+    setTimeout(refresh, 900);
+  }
+
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  /* ---------- Design projects ---------- */
+  posters.forEach((poster, i) => {
+    const inner = poster.querySelector(".poster__in");
+    if (!inner) return;
+    const bar = el("button", "fold__bar poster__bar");
+    bar.type = "button";
+    const idx = poster.querySelector(".poster__idx")?.textContent || String(i + 1).padStart(2, "0");
+    const name = poster.querySelector(".poster__name")?.innerHTML || "";
+    const tags = poster.querySelector(".poster__meta span:last-child")?.textContent || "";
+    // The hero already words each result for a glance ("+80% footfall"); reuse it.
+    const slide = poster.id && document.querySelector(`.hero-slide[href="#${poster.id}"]`);
+    const stat = slide?.dataset.result || poster.querySelector(".poster__statNum")?.textContent || "";
+
+    bar.append(
+      el("span", "fold__idx", idx),
+      el("span", "fold__name", name),
+      el("span", "fold__tags", tags),
+    );
+    if (stat) bar.append(el("span", "fold__stat", stat));
+
+    const pic = poster.querySelector(".poster__work picture");
+    if (pic) {
+      const thumb = pic.cloneNode(true);
+      thumb.className = "fold__thumb";
+      thumb.setAttribute("aria-hidden", "true");
+      thumb.querySelectorAll("source").forEach((s) => s.setAttribute("sizes", "160px"));
+      const img = thumb.querySelector("img");
+      if (img) { img.alt = ""; img.loading = "lazy"; img.removeAttribute("class"); }
+      bar.append(thumb);
+    }
+    bar.append(el("span", "fold__icon"));
+    bar.setAttribute("aria-label", `${poster.querySelector(".poster__name")?.textContent.trim() || "Project"}, ${tags}`);
+    fold(poster, bar, [inner]);
+  });
+
+  /* ---------- Open all / close all ---------- */
+  const head = document.querySelector("#work .section-head");
+  let allBtn;
+  function syncAll() {
+    if (!allBtn) return;
+    const allOpen = posters.every((p) => p.classList.contains("is-open"));
+    allBtn.textContent = allOpen ? "Close all" : "Open all";
+    allBtn.setAttribute("aria-pressed", String(allOpen));
+  }
+  if (head && posters.length) {
+    const row = el("div", "fold__all");
+    row.append(el("span", "fold__hint", `${posters.length} projects · tap one to open it`));
+    allBtn = el("button", "fold__allBtn");
+    allBtn.type = "button";
+    allBtn.addEventListener("click", () => {
+      const open = !posters.every((p) => p.classList.contains("is-open"));
+      posters.forEach((p) => setOpen(p, open));
+    });
+    row.append(allBtn);
+    head.append(row);
+    syncAll();
+  }
+
+  /* ---------- About ---------- */
+  if (about) {
+    const inner = about.querySelector(":scope > .container");
+    if (inner) {
+      const bar = el("button", "fold__bar about__bar");
+      bar.type = "button";
+      bar.append(
+        el("span", "fold__idx", "About"),
+        el("span", "fold__name", "10+ years designing brands, websites <em>&amp; AI workflows</em> for SMEs."),
+        el("span", "fold__more", "Read more"),
+        el("span", "fold__icon"),
+      );
+      fold(about, bar, [inner]);
+    }
+  }
+
+  /* ---------- Links straight to a project open it ---------- */
+  function openFromHash(hash) {
+    if (!hash || hash.length < 2) return;
+    let target;
+    try { target = document.querySelector(hash); } catch { return; }
+    const host = target && target.closest(".is-folded, .is-open");
+    if (host && host.querySelector(":scope > .fold__bar")) setOpen(host, true);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) openFromHash(a.getAttribute("href"));
+  }, true);
+  window.addEventListener("hashchange", () => openFromHash(location.hash));
+  openFromHash(location.hash);
+})();

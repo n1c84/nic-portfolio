@@ -142,6 +142,49 @@ await test("pull to refresh blurs and dims the page, then refreshes", async () =
   await ctx.close();
 });
 
+await test("design projects start folded into slim strips", async () => {
+  const { page, ctx } = await open();
+  const posters = await page.$$eval(".poster", (ps) => ps.map((p) => ({
+    h: p.getBoundingClientRect().height,
+    exp: p.querySelector(".fold__bar")?.getAttribute("aria-expanded"),
+  })));
+  assert(posters.length === 7, `expected 7 projects, found ${posters.length}`);
+  for (const [i, p] of posters.entries()) {
+    assert(p.exp === "false", `project ${i + 1} has no closed strip`);
+    assert(p.h < 160, `project ${i + 1} is ${Math.round(p.h)}px tall while folded`);
+  }
+  await ctx.close();
+});
+
+await test("clicking a project strip opens it", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  const bar = page.locator("#project-henstone .fold__bar");
+  await bar.click();
+  await page.waitForTimeout(200);
+  assert(await bar.getAttribute("aria-expanded") === "true", "strip did not report open");
+  const h = await page.$eval("#project-henstone", (p) => p.getBoundingClientRect().height);
+  assert(h > 400, `opened project is only ${Math.round(h)}px tall`);
+  await ctx.close();
+});
+
+await test("a hero slide link opens its project", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.evaluate(() => document.querySelector('.hero-slide[href="#project-paypal"]').click());
+  await page.waitForTimeout(300);
+  assert(await page.getAttribute("#project-paypal .fold__bar", "aria-expanded") === "true", "PayPal project did not open from the hero link");
+  await ctx.close();
+});
+
+await test("About starts folded, Get in touch stays open", async () => {
+  const { page, ctx } = await open();
+  assert(await page.getAttribute("#about .fold__bar", "aria-expanded") === "false", "About has no closed strip");
+  const about = await page.$eval("#about", (s) => s.getBoundingClientRect().height);
+  assert(about < 220, `About is ${Math.round(about)}px tall while folded`);
+  assert(await page.locator("#contact .fold__bar").count() === 0, "Get in touch should not be folded");
+  assert(await page.locator("#contact .contact__link").first().isVisible(), "Get in touch links are hidden");
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 console.log(failures ? `\n${failures} failing` : "\nall passing");
