@@ -201,6 +201,13 @@ await test("an opened section scrolls to the top of the screen", async () => {
   await ctx.close();
 });
 
+await test("Get in touch has no CV request link", async () => {
+  const { page, ctx } = await open();
+  assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");
+  assert(await page.locator('#contact a[href="mailto:nic.designer@icloud.com"]').count() === 1, "email link is missing");
+  await ctx.close();
+});
+
 await test("About starts folded, Get in touch stays open", async () => {
   const { page, ctx } = await open();
   assert(await page.getAttribute("#about .fold__bar", "aria-expanded") === "false", "About has no closed strip");
