@@ -175,6 +175,22 @@ await test("a hero slide link opens its project", async () => {
   await ctx.close();
 });
 
+await test("opening a second project closes the first, without the page jumping", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.click("#project-roberts .fold__bar");
+  await page.waitForTimeout(200);
+  const bar = page.locator("#project-shine-dental .fold__bar");
+  await bar.scrollIntoViewIfNeeded();
+  const before = (await bar.boundingBox()).y;
+  await bar.click();
+  await page.waitForTimeout(300);
+  assert(await page.getAttribute("#project-roberts .fold__bar", "aria-expanded") === "false", "first project stayed open");
+  assert(await bar.getAttribute("aria-expanded") === "true", "second project did not open");
+  const after = (await bar.boundingBox()).y;
+  assert(Math.abs(after - before) < 4, `clicked strip moved ${Math.round(after - before)}px`);
+  await ctx.close();
+});
+
 await test("About starts folded, Get in touch stays open", async () => {
   const { page, ctx } = await open();
   assert(await page.getAttribute("#about .fold__bar", "aria-expanded") === "false", "About has no closed strip");

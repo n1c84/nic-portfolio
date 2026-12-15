@@ -123,22 +123,6 @@
   color: var(--fg-dim);
   letter-spacing: 0.02em;
 }
-.fold__allBtn {
-  all: unset;
-  cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 500;
-  padding: 0.55rem 1.1rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--fg);
-  transition: border-color 0.3s, background 0.3s;
-}
-.fold__allBtn:hover,
-.fold__allBtn:focus-visible {
-  border-color: var(--accent);
-  background: rgba(201, 162, 75, 0.1);
-}
 
 .poster.is-folded,
 .poster.is-open {
@@ -327,4 +311,12 @@
 .fold__bar .fold__icon { grid-column: -2; grid-row: 1; }
 @media (max-width: 560px) {
   .about__bar .fold__icon { grid-row: 1 / span 2; }
+}
+
+/* Used when another project opens: the old one shuts without animating */
+.fold--instant > .fold__panel,
+.fold--instant > .fold__panel > .fold__clip > *,
+.fold--instant .fold__thumb,
+.fold--instant .fold__icon {
+  transition: none !important;
 }

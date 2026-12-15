@@ -28,7 +28,10 @@
     host.classList.add("is-folded");
     host.prepend(bar);
     bar.after(panel);
-    bar.addEventListener("click", () => toggle(host));
+    bar.addEventListener("click", () => {
+      if (host.classList.contains("poster") && !host.classList.contains("is-open")) openOnly(host);
+      else toggle(host);
+    });
     return host;
   }
 
@@ -41,10 +44,25 @@
     host.classList.toggle("is-folded", !open);
     panel.inert = !open;
     refreshLater(panel);
-    syncAll();
   }
 
   const toggle = (host) => setOpen(host, !host.classList.contains("is-open"));
+
+  // One project open at a time. Others snap shut at once (no animation) and the
+  // scroll is corrected, so the strip just chosen stays under the pointer.
+  function openOnly(host) {
+    const others = posters.filter((p) => p !== host && p.classList.contains("is-open"));
+    if (others.length) {
+      const bar = host.querySelector(":scope > .fold__bar");
+      const before = bar.getBoundingClientRect().top;
+      others.forEach((p) => { p.classList.add("fold--instant"); setOpen(p, false); });
+      const shift = bar.getBoundingClientRect().top - before;
+      if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+      requestAnimationFrame(() => requestAnimationFrame(() =>
+        others.forEach((p) => p.classList.remove("fold--instant"))));
+    }
+    setOpen(host, true);
+  }
 
   // Scroll-driven animations measure positions, so re-measure once sizes settle.
   function refreshLater(panel) {
@@ -96,27 +114,12 @@
     fold(poster, bar, [inner]);
   });
 
-  /* ---------- Open all / close all ---------- */
+  /* ---------- Hint above the list ---------- */
   const head = document.querySelector("#work .section-head");
-  let allBtn;
-  function syncAll() {
-    if (!allBtn) return;
-    const allOpen = posters.every((p) => p.classList.contains("is-open"));
-    allBtn.textContent = allOpen ? "Close all" : "Open all";
-    allBtn.setAttribute("aria-pressed", String(allOpen));
-  }
   if (head && posters.length) {
     const row = el("div", "fold__all");
     row.append(el("span", "fold__hint", `${posters.length} projects · tap one to open it`));
-    allBtn = el("button", "fold__allBtn");
-    allBtn.type = "button";
-    allBtn.addEventListener("click", () => {
-      const open = !posters.every((p) => p.classList.contains("is-open"));
-      posters.forEach((p) => setOpen(p, open));
-    });
-    row.append(allBtn);
     head.append(row);
-    syncAll();
   }
 
   /* ---------- About ---------- */
@@ -141,7 +144,9 @@
     let target;
     try { target = document.querySelector(hash); } catch { return; }
     const host = target && target.closest(".is-folded, .is-open");
-    if (host && host.querySelector(":scope > .fold__bar")) setOpen(host, true);
+    if (!host || !host.querySelector(":scope > .fold__bar")) return;
+    if (host.classList.contains("poster")) openOnly(host);
+    else setOpen(host, true);
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest('a[href^="#"]');
