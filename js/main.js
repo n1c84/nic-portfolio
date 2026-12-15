@@ -33,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     lenis.on("scroll", ScrollTrigger.update);
+    window.lenis = lenis; // lets js/fold.js scroll an opened section into place
 
     gsap.ticker.add((time) => {
       lenis.raf(time * 1000);

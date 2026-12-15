@@ -13,79 +13,136 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/doors.css" />
+<link rel="stylesheet" href="css/pull.css" />
+<link rel="stylesheet" href="css/fold.css" />
 </head>
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
 
+<!-- Pull to refresh (touch screens). The browser's own version is switched
+     off so this one can dim and blur the page instead. js/pull.js -->
+<div class="ptr" aria-hidden="true">
+  <div class="ptr__veil"></div>
+  <div class="ptr__badge">
+    <svg viewBox="0 0 56 56"><circle class="ptr__track" cx="28" cy="28" r="25" /><circle class="ptr__ring" cx="28" cy="28" r="25" /></svg>
+    <span>N</span>
+  </div>
+  <p class="ptr__label">Pull to refresh</p>
+</div>
+
 <nav class="site-nav">
   <div class="site-nav__pill">
     <a href="#" class="site-nav__logo">Nic Whitby</a>
     <ul class="site-nav__links">
-      <li><a href="#work">Work</a></li>
-      <li><a href="#about">About</a></li>
+      <li><a href="#build">Build</a></li>
+      <li><a href="#work">Design</a></li>
     </ul>
     <a href="#contact" class="site-nav__cta">Get in touch</a>
   </div>
 </nav>
 
 <header class="hero" data-active="Roberts Electrical" data-tone="dark">
-  <div class="hero__inner">
-    <div class="hero__copy">
-      <p class="eyebrow hero__eyebrow">Graphic &amp; Digital Designer — Oswestry, UK</p>
-      <h1 class="hero__title">
-        <span class="line"><span>Designing brands</span></span>
-        <span class="line"><span>people actually</span></span>
-        <span class="line"><span><em>remember.</em></span></span>
-      </h1>
-      <div class="hero__taglines">
-        <span>Oswestry, UK — Remote Ready</span>
-        <span>Available for Freelance Projects</span>
+  <div class="hero__doors">
+
+    <!-- Door 1: Build. A dark glass panel; the liquid inside takes the
+         colour of whichever project is on show in the Design door. -->
+    <section class="door door--build" data-door="build" aria-labelledby="hero-title">
+      <canvas class="fluid" aria-hidden="true"></canvas>
+      <div class="door__body">
+        <p class="door__label"><span class="door__num">01</span><span>Build</span><span class="door__tag">AI implementation</span></p>
+        <h1 class="hero__title" id="hero-title">
+          <span class="line"><span>AI that gives your</span></span>
+          <span class="line"><span>business its</span></span>
+          <span class="line"><span><em>week back.</em></span></span>
+        </h1>
+        <p class="hero__sub">I set up practical AI for small businesses: assistants, automations and tools that take the repetitive work off your plate, finished with ten years of brand craft.</p>
+
+        <div class="door__foot">
+          <div class="door__actions">
+            <a class="btn btn--accent" href="mailto:nic.designer@icloud.com?subject=What%20eats%20my%20week">Tell me what eats your week</a>
+            <a class="btn btn--ghost" href="#build">See how it works</a>
+          </div>
+        </div>
+
+        <div class="pipeline" data-pipeline>
+          <p class="pipeline__head"><span class="pipeline__dot" aria-hidden="true"></span>Live build <span>Trade brand pack generator</span></p>
+          <div class="pipeline__flow">
+            <div class="pipeline__col">
+              <p class="pipeline__cap">Goes in</p>
+              <ul class="pipeline__group">
+                <li data-step>Brand profile</li>
+                <li data-step>Logo</li>
+              </ul>
+            </div>
+            <div class="pipeline__mid" aria-hidden="true">
+              <span class="pipeline__engine" data-step><span></span></span>
+              <span class="pipeline__ai">AI</span>
+            </div>
+            <div class="pipeline__col">
+              <p class="pipeline__cap">Comes out</p>
+              <ul class="pipeline__group pipeline__group--out">
+                <li data-step>Quote</li>
+                <li data-step>Invoice</li>
+                <li data-step>Price list</li>
+                <li data-step>Brand guide</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
-      <p class="hero__sub">I'm Nic — a graphic &amp; digital designer with 10+ years crafting responsive websites, brand identities and marketing collateral for SMEs that grow traffic and convert.</p>
-    </div>
+    </section>
+
+    <!-- Door 2: Design. The original project hero: the whole page takes
+         the colour of the work on show (js/hero.js). -->
+    <section class="door door--design" data-door="design" aria-labelledby="design-title">
+      <div class="door__head">
+        <p class="door__label"><span class="door__num">02</span><span>Design</span><span class="door__tag">10+ years</span></p>
+        <h2 class="door__title" id="design-title">Brands people actually <em>remember.</em></h2>
+      </div>
 
     <!-- Featured work. Order is shuffled on every load by js/hero.js -->
     <div class="hero-stage">
       <a class="hero-slide" href="#project-roberts" data-label="Roberts Electrical" data-name="Roberts" data-em="Electrical" data-tags="Identity · Collateral" data-result="Full identity system" data-bg="#FFFFFF" data-tone="light" data-accent="#1B2A4A" aria-label="See the Roberts Electrical project">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/roberts-electrical-1-640.webp 640w, assets/images/projects/roberts-electrical-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/roberts-electrical-1-640.webp 640w, assets/images/projects/roberts-electrical-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/roberts-electrical-1.jpg" alt="Roberts Electrical logo lockup in navy and gold" width="1800" height="981" loading="eager" decoding="async" fetchpriority="high" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-ravens-perch" data-label="Ravens Perch Coffee" data-name="Ravens Perch" data-em="Coffee" data-tags="Identity · Packaging · Web" data-result="+80% footfall" data-bg="#262223" data-tone="dark" data-accent="#D5BF85" aria-label="See the Ravens Perch Coffee project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/ravens-perch-2-640.webp 640w, assets/images/projects/ravens-perch-2-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/ravens-perch-2-640.webp 640w, assets/images/projects/ravens-perch-2-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/ravens-perch-2.jpg" alt="Ravens Perch Coffee gold raven brand mark" width="1800" height="1012" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-paypal" data-label="PayPal iOS Redesign" data-name="PayPal iOS" data-em="Redesign" data-tags="Branding · UI" data-result="Selected for final review" data-bg="#1B1B1B" data-tone="dark" data-accent="#4DA3FF" aria-label="See the PayPal iOS Redesign project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/paypal-1-640.webp 640w, assets/images/projects/paypal-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/paypal-1-640.webp 640w, assets/images/projects/paypal-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/paypal-1.jpg" alt="PayPal iOS app redesign screens" width="1800" height="1186" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-henstone" data-label="Henstone Distillery" data-name="Henstone" data-em="Distillery" data-tags="Marketing Collateral" data-result="Gin launch collateral" data-bg="#222424" data-tone="dark" data-accent="#6FB7B4" aria-label="See the Henstone Distillery project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/henstone-1-640.webp 640w, assets/images/projects/henstone-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/henstone-1-640.webp 640w, assets/images/projects/henstone-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/henstone-1.jpg" alt="Henstone Distillery gin bottle marketing collateral" width="1800" height="1200" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-liverpool-pound" data-label="Liverpool Pound" data-name="Liverpool" data-em="Pound" data-tags="Website Design" data-result="Fully responsive" data-bg="#BAB6B4" data-tone="light" data-accent="#20303F" aria-label="See the Liverpool Pound project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/liverpool-pound-1-640.webp 640w, assets/images/projects/liverpool-pound-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/liverpool-pound-1-640.webp 640w, assets/images/projects/liverpool-pound-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/liverpool-pound-1.jpg" alt="Liverpool Pound website homepage design" width="1800" height="1012" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-shine-dental" data-label="Shine Dental" data-name="Shine" data-em="Dental" data-tags="Logo · Collateral" data-result="+25% mobile conversion" data-bg="#2A2A2A" data-tone="dark" data-accent="#A6CE39" aria-label="See the Shine Dental project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/shine-dental-1-640.webp 640w, assets/images/projects/shine-dental-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/shine-dental-1-640.webp 640w, assets/images/projects/shine-dental-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/shine-dental-1.jpg" alt="Shine Dental Implants logo and branding" width="1800" height="1201" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" href="#project-broken-spark" data-label="broken SPARK" data-name="broken" data-em="SPARK" data-tags="Logo Design" data-result="+20% brand recognition" data-bg="#DCE1E4" data-tone="light" data-accent="#1F7A6E" aria-label="See the broken SPARK project" tabindex="-1">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/broken-spark-1-640.webp 640w, assets/images/projects/broken-spark-1-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 58vw" />
+          <source type="image/webp" srcset="assets/images/projects/broken-spark-1-640.webp 640w, assets/images/projects/broken-spark-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
           <img src="assets/images/projects/broken-spark-1.jpg" alt="broken SPARK logo re-design" width="1800" height="1050" loading="lazy" decoding="async" />
         </picture>
       </a>
@@ -98,7 +155,6 @@
         <p class="hero__cap-meta"><span>Identity · Collateral</span><strong>Full identity system</strong></p>
       </div>
     </div>
-  </div>
 
   <nav class="hero-rail" aria-label="Featured projects">
     <button type="button" data-label="Roberts Electrical" aria-label="Show Roberts Electrical"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">01</span>Roberts Electrical</span></button>
@@ -109,9 +165,94 @@
     <button type="button" data-label="Shine Dental" aria-label="Show Shine Dental"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">06</span>Shine Dental</span></button>
     <button type="button" data-label="broken SPARK" aria-label="Show broken SPARK"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">07</span>broken SPARK</span></button>
   </nav>
+    </section>
+  </div>
 </header>
 
 <main id="main">
+
+<section id="build" class="build">
+  <div class="container">
+    <div class="build__intro">
+      <p class="eyebrow" data-reveal>01 — Build</p>
+      <h2 class="build__title" data-reveal>Practical AI, <em>properly designed.</em></h2>
+      <p class="build__lede" data-reveal>Most small businesses don't need an AI strategy. They need the quote that takes an hour to take a minute. I find the jobs that eat your week, build the tool that does them, and make it look like it belongs to your brand.</p>
+    </div>
+
+    <ol class="services">
+      <li class="service" data-reveal>
+        <span class="service__num">01</span>
+        <h3 class="service__name">Custom AI assistants</h3>
+        <p class="service__desc">Assistants that know your products, prices and tone of voice, for quotes, replies and the questions you answer every day.</p>
+      </li>
+      <li class="service" data-reveal>
+        <span class="service__num">02</span>
+        <h3 class="service__name">Workflow automation</h3>
+        <p class="service__desc">Paperwork, follow-ups and social posts turned into one click, or none. Built around the tools you already use.</p>
+      </li>
+      <li class="service" data-reveal>
+        <span class="service__num">03</span>
+        <h3 class="service__name">AI-built tools &amp; sites</h3>
+        <p class="service__desc">Calculators, internal tools and websites built quickly with AI, then designed properly by a designer.</p>
+      </li>
+    </ol>
+
+    <article class="case" data-reveal>
+      <div class="case__text">
+        <p class="case__kicker">Featured build</p>
+        <h3 class="case__title">Trade brand pack <em>generator</em></h3>
+        <p>Drop in a trade business's brand profile and logo. Out comes a complete, on-brand starter kit: a quote, an invoice, a working pricing spreadsheet, a logo sheet and a usage guide with a walkthrough script.</p>
+        <ul class="case__list">
+          <li>Designed the templates and the brand rules the AI follows</li>
+          <li>Built the generator with Claude, end to end</li>
+          <li>Every pack lands consistent, print-ready and on brand</li>
+        </ul>
+      </div>
+      <figure class="case__visual">
+        <div class="pack" aria-hidden="true">
+          <div class="doc doc--quote">
+            <div class="doc__head"><span class="doc__mark">H</span><span class="doc__brand">Hale &amp; Sons<small>Plumbing &amp; Heating</small></span><span class="doc__type">Quote</span></div>
+            <dl class="doc__meta"><div><dt>Quote no.</dt><dd>Q-0412</dd></div><div><dt>Date</dt><dd>14 Dec 2026</dd></div><div><dt>Valid for</dt><dd>30 days</dd></div></dl>
+            <table class="doc__table"><thead><tr><th>Description</th><th>Qty</th><th>Amount</th></tr></thead><tbody><tr><td>Bathroom refit, labour</td><td>3 days</td><td>£1,350.00</td></tr><tr><td>Thermostatic shower valve</td><td>1</td><td>£214.00</td></tr><tr><td>Wall-hung basin &amp; vanity</td><td>1</td><td>£389.00</td></tr><tr><td>Waste removal</td><td>1</td><td>£85.00</td></tr></tbody></table>
+            <div class="doc__total"><span>Total inc. VAT</span><strong>£2,445.60</strong></div>
+          </div>
+          <div class="doc doc--invoice">
+            <div class="doc__head"><span class="doc__mark">H</span><span class="doc__brand">Hale &amp; Sons<small>Plumbing &amp; Heating</small></span><span class="doc__type">Invoice</span></div>
+            <dl class="doc__meta"><div><dt>Invoice no.</dt><dd>INV-1187</dd></div><div><dt>Issued</dt><dd>14 Dec 2026</dd></div><div><dt>Due</dt><dd>28 Dec 2026</dd></div></dl>
+            <table class="doc__table"><thead><tr><th>Description</th><th>Qty</th><th>Amount</th></tr></thead><tbody><tr><td>Boiler service</td><td>1</td><td>£95.00</td></tr><tr><td>Radiator valve replacement</td><td>4</td><td>£168.00</td></tr><tr><td>Powerflush, 10 radiators</td><td>1</td><td>£420.00</td></tr></tbody></table>
+            <div class="doc__sub"><span>Subtotal</span><span>£683.00</span></div>
+            <div class="doc__sub"><span>VAT 20%</span><span>£136.60</span></div>
+            <div class="doc__total"><span>Amount due</span><strong>£819.60</strong></div>
+            <p class="doc__foot">Bank transfer · Sort code 00-00-00 · Account 00000000</p>
+          </div>
+          <div class="doc doc--sheet">
+            <div class="sheet__bar"><span class="doc__mark">H</span>Price list.xlsx</div>
+            <table class="sheet"><thead><tr><th></th><th>Job</th><th>Hours</th><th>Rate</th><th>Price</th></tr></thead><tbody>
+              <tr><td>1</td><td>Tap replacement</td><td>1.0</td><td>£55</td><td>£55</td></tr>
+              <tr><td>2</td><td>Radiator fit</td><td>2.5</td><td>£55</td><td>£138</td></tr>
+              <tr><td>3</td><td>Boiler service</td><td>Fixed</td><td>–</td><td>£95</td></tr>
+              <tr><td>4</td><td>Shower install</td><td>6.0</td><td>£55</td><td>£330</td></tr>
+              <tr><td>5</td><td>Call-out</td><td>–</td><td>–</td><td>£45</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <figcaption class="case__note">Sample pack for a fictional plumbing firm</figcaption>
+      </figure>
+        </article>
+
+    <ol class="steps">
+      <li data-reveal><span>Find</span>A short call to spot the repetitive jobs that eat your week.</li>
+      <li data-reveal><span>Build</span>I set up the tool and design it around your brand and how you already work.</li>
+      <li data-reveal><span>Hand over</span>A walkthrough and a one-page guide, so your team owns it from day one.</li>
+    </ol>
+
+    <div class="build-cta" data-reveal>
+      <h3 class="build-cta__title">What eats <em>your</em> week?</h3>
+      <p>Tell me the one job you'd happily never do again. I'll tell you honestly whether AI can take it off your hands.</p>
+      <a class="btn btn--accent btn--lg" href="mailto:nic.designer@icloud.com?subject=What%20eats%20my%20week">Tell me what eats your week</a>
+    </div>
+  </div>
+</section>
 
 <section class="statement">
   <div class="container">
@@ -414,9 +555,6 @@
       <!-- Deliberately not a link: wa.me does not resolve this username.
            Styled as plain information so it never reads as tappable. -->
       <p class="contact__handle">Find me on WhatsApp — <span>@n1c84</span></p>
-      <!-- CV is sent on request rather than hosted, so personal contact
-           details stay off a public, crawlable URL. -->
-      <a class="contact__link" href="mailto:nic.designer@icloud.com?subject=CV%20request">Request my CV</a>
     </div>
   </div>
 </section>
@@ -433,8 +571,11 @@
 <script defer src="js/vendor/gsap.min.js"></script>
 <script defer src="js/vendor/ScrollTrigger.min.js"></script>
 <script defer src="js/vendor/lenis.min.js"></script>
+<script defer src="js/fold.js"></script>
 <script defer src="js/main.js"></script>
 <script defer src="js/hero.js"></script>
+<script defer src="js/fluid.js"></script>
+<script defer src="js/pull.js"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>

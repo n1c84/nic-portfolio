@@ -1,0 +1,7 @@
+{
+  "name": "nic-portfolio-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node site.test.mjs" },
+  "devDependencies": { "playwright-core": "^1.49.0" }
+}

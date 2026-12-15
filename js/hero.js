@@ -70,17 +70,40 @@
     const root = document.documentElement.style;
     root.setProperty("--nav-accent", slide.dataset.accent);
     root.setProperty("--nav-accent-ink", inkOn(slide.dataset.accent));
+    // The Build door is always dark, so it takes the project's accent,
+    // lifted towards white until it glows against near-black (a navy accent
+    // becomes a soft periwinkle). Its liquid follows along via the event.
+    const buildAccent = liftForDark(slide.dataset.accent);
+    hero.style.setProperty("--build-accent", buildAccent);
+    hero.dispatchEvent(new CustomEvent("herotheme", {
+      detail: { bg: slide.dataset.bg, accent: slide.dataset.accent, buildAccent, tone },
+    }));
   }
 
-  // Dark or light text, whichever reads better on a filled accent button.
-  function inkOn(hex) {
+  // Relative luminance of a hex colour, 0 (black) to 1 (white).
+  function luminance(hex) {
     const n = parseInt(hex.replace("#", ""), 16);
     const lin = (c) => {
       c /= 255;
       return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     };
-    const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-    return L > 0.18 ? "#111113" : "#F3F1EC";
+    return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  }
+
+  // Mix a colour towards white until it is light enough to read on #0c0c0f.
+  function liftForDark(hex) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    let out = hex;
+    for (let t = 0; t <= 1 && luminance(out) < 0.3; t += 0.05) {
+      out = "#" + rgb.map((c) => Math.round(c + (255 - c) * t).toString(16).padStart(2, "0")).join("");
+    }
+    return out.toUpperCase();
+  }
+
+  // Dark or light text, whichever reads better on a filled accent button.
+  function inkOn(hex) {
+    return luminance(hex) > 0.18 ? "#111113" : "#F3F1EC";
   }
 
   function writeCaption(slide) {
