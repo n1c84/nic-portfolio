@@ -175,19 +175,29 @@ await test("a hero slide link opens its project", async () => {
   await ctx.close();
 });
 
-await test("opening a second project closes the first, without the page jumping", async () => {
+await test("opening a second project closes the first", async () => {
   const { page, ctx } = await open({ reducedMotion: "reduce" });
   await page.click("#project-roberts .fold__bar");
   await page.waitForTimeout(200);
   const bar = page.locator("#project-shine-dental .fold__bar");
   await bar.scrollIntoViewIfNeeded();
-  const before = (await bar.boundingBox()).y;
   await bar.click();
   await page.waitForTimeout(300);
   assert(await page.getAttribute("#project-roberts .fold__bar", "aria-expanded") === "false", "first project stayed open");
   assert(await bar.getAttribute("aria-expanded") === "true", "second project did not open");
-  const after = (await bar.boundingBox()).y;
-  assert(Math.abs(after - before) < 4, `clicked strip moved ${Math.round(after - before)}px`);
+  await ctx.close();
+});
+
+await test("an opened section scrolls to the top of the screen", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  for (const sel of ["#project-henstone", "#project-broken-spark", "#about"]) {
+    await page.locator(`${sel} .fold__bar`).scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await page.click(`${sel} .fold__bar`);
+    await page.waitForTimeout(400);
+    const top = await page.$eval(sel, (s) => s.getBoundingClientRect().top);
+    assert(top > -2 && top < 110, `${sel} opened with its top at ${Math.round(top)}px`);
+  }
   await ctx.close();
 });
 

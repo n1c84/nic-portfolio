@@ -29,8 +29,10 @@
     host.prepend(bar);
     bar.after(panel);
     bar.addEventListener("click", () => {
-      if (host.classList.contains("poster") && !host.classList.contains("is-open")) openOnly(host);
+      const opening = !host.classList.contains("is-open");
+      if (host.classList.contains("poster") && opening) openOnly(host);
       else toggle(host);
+      if (opening) scrollToTop(host);
     });
     return host;
   }
@@ -44,6 +46,20 @@
     host.classList.toggle("is-folded", !open);
     panel.inert = !open;
     refreshLater(panel);
+  }
+
+  // Brings an opened section's top to the top of the screen, just under the nav.
+  function scrollToTop(host) {
+    const pill = document.querySelector(".site-nav__pill") || document.querySelector(".site-nav");
+    // Flush with the top of the screen, unless the nav pill would cover the
+    // strip's close button (narrow screens), in which case sit just below it.
+    const icon = host.querySelector(":scope > .fold__bar .fold__icon");
+    const p = pill && pill.getBoundingClientRect();
+    const covers = p && icon && p.right > icon.getBoundingClientRect().left;
+    const offset = covers ? Math.max(0, p.bottom) + 10 : 0;
+    const y = host.getBoundingClientRect().top + window.scrollY - offset;
+    if (window.lenis && !reduce.matches) window.lenis.scrollTo(y, { duration: 0.9 });
+    else window.scrollTo({ top: y, behavior: reduce.matches ? "instant" : "smooth" });
   }
 
   const toggle = (host) => setOpen(host, !host.classList.contains("is-open"));
