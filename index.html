@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/doors.css" />
 <link rel="stylesheet" href="css/pull.css" />
 <link rel="stylesheet" href="css/fold.css" />
+<link rel="stylesheet" href="css/stage.css" />
 </head>
 <body>
 
@@ -43,29 +44,97 @@
   </div>
 </nav>
 
-<header class="hero" data-active="Roberts Electrical" data-tone="dark">
-  <div class="hero__doors">
+<header class="hero" data-active="Roberts Electrical">
+  <!-- One stage: the work on show fills the background, the AI pitch sits
+       over it, and the accent, liquid and nav follow the project's colour
+       (js/hero.js, js/fluid.js). -->
+  <div class="hero__screen">
+    <div class="hero-stage">
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-roberts" data-label="Roberts Electrical" data-name="Roberts" data-em="Electrical" data-tags="Identity · Collateral" data-result="Full identity system" data-bg="#FFFFFF" data-tone="light" data-accent="#1B2A4A">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/roberts-electrical-1-640.webp 640w, assets/images/projects/roberts-electrical-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/roberts-electrical-1.jpg" alt="Roberts Electrical logo lockup in navy and gold" width="1800" height="981" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-ravens-perch" data-label="Ravens Perch Coffee" data-name="Ravens Perch" data-em="Coffee" data-tags="Identity · Packaging · Web" data-result="+80% footfall" data-bg="#262223" data-tone="dark" data-accent="#D5BF85">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/ravens-perch-2-640.webp 640w, assets/images/projects/ravens-perch-2-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/ravens-perch-2.jpg" alt="Ravens Perch Coffee gold raven brand mark" width="1800" height="1012" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-paypal" data-label="PayPal iOS Redesign" data-name="PayPal iOS" data-em="Redesign" data-tags="Branding · UI" data-result="Selected for final review" data-bg="#1B1B1B" data-tone="dark" data-accent="#4DA3FF">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/paypal-1-640.webp 640w, assets/images/projects/paypal-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/paypal-1.jpg" alt="PayPal iOS app redesign screens" width="1800" height="1186" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-henstone" data-label="Henstone Distillery" data-name="Henstone" data-em="Distillery" data-tags="Marketing Collateral" data-result="Gin launch collateral" data-bg="#222424" data-tone="dark" data-accent="#6FB7B4">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/henstone-1-640.webp 640w, assets/images/projects/henstone-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/henstone-1.jpg" alt="Henstone Distillery gin bottle marketing collateral" width="1800" height="1200" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-liverpool-pound" data-label="Liverpool Pound" data-name="Liverpool" data-em="Pound" data-tags="Website Design" data-result="Fully responsive" data-bg="#BAB6B4" data-tone="light" data-accent="#20303F">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/liverpool-pound-1-640.webp 640w, assets/images/projects/liverpool-pound-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/liverpool-pound-1.jpg" alt="Liverpool Pound website homepage design" width="1800" height="1012" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-shine-dental" data-label="Shine Dental" data-name="Shine" data-em="Dental" data-tags="Logo · Collateral" data-result="+25% mobile conversion" data-bg="#2A2A2A" data-tone="dark" data-accent="#A6CE39">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/shine-dental-1-640.webp 640w, assets/images/projects/shine-dental-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/shine-dental-1.jpg" alt="Shine Dental Implants logo and branding" width="1800" height="1201" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-broken-spark" data-label="broken SPARK" data-name="broken" data-em="SPARK" data-tags="Logo Design" data-result="+20% brand recognition" data-bg="#DCE1E4" data-tone="light" data-accent="#1F7A6E">
+        <picture>
+          <source type="image/webp" srcset="assets/images/projects/broken-spark-1-640.webp 640w, assets/images/projects/broken-spark-1-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/broken-spark-1.jpg" alt="broken SPARK logo re-design" width="1800" height="1050" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+    </div>
+    <div class="hero__shade" aria-hidden="true"></div>
+    <canvas class="fluid" aria-hidden="true"></canvas>
 
-    <!-- Door 1: Build. A dark glass panel; the liquid inside takes the
-         colour of whichever project is on show in the Design door. -->
-    <section class="door door--build" data-door="build" aria-labelledby="hero-title">
-      <canvas class="fluid" aria-hidden="true"></canvas>
-      <div class="door__body">
-        <p class="door__label"><span class="door__num">01</span><span>Build</span><span class="door__tag">AI implementation</span></p>
+    <div class="hero__frame">
+      <div class="hero__copy">
+        <p class="hero__label">Build <span>AI for small businesses</span></p>
         <h1 class="hero__title" id="hero-title">
           <span class="line"><span>AI that gives your</span></span>
           <span class="line"><span>business its</span></span>
           <span class="line"><span><em>week back.</em></span></span>
         </h1>
-        <p class="hero__sub">I set up practical AI for small businesses: assistants, automations and tools that take the repetitive work off your plate, finished with ten years of brand craft.</p>
+        <p class="hero__sub">I set up practical AI for small businesses<span class="hero__sub-long">: assistants, automations and tools that take the repetitive work off your plate</span>, finished with ten years of brand craft.</p>
+        <div class="hero__actions">
+          <a class="btn btn--accent" href="mailto:nic.designer@icloud.com?subject=What%20eats%20my%20week">Tell me what eats your week</a>
+          <a class="btn btn--ghost" href="#build">See how it works</a>
+        </div>
+      </div>
 
-        <div class="door__foot">
-          <div class="door__actions">
-            <a class="btn btn--accent" href="mailto:nic.designer@icloud.com?subject=What%20eats%20my%20week">Tell me what eats your week</a>
-            <a class="btn btn--ghost" href="#build">See how it works</a>
+      <div class="hero__work">
+        <div class="hero__caption">
+          <p class="hero__count"><span>Design work</span> <span class="hero__count-num">01 / 07</span></p>
+          <div class="hero__cap-text" aria-live="polite">
+            <a class="hero__cap-link" href="#project-roberts">
+              <span class="hero__cap-name">Roberts <em>Electrical</em></span>
+              <span class="hero__cap-meta"><span>Identity · Collateral</span><strong>Full identity system</strong></span>
+            </a>
           </div>
         </div>
+  <nav class="hero-rail" aria-label="Featured projects">
+    <button type="button" data-label="Roberts Electrical" aria-label="Show Roberts Electrical"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">01</span>Roberts Electrical</span></button>
+    <button type="button" data-label="Ravens Perch Coffee" aria-label="Show Ravens Perch Coffee"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">02</span>Ravens Perch Coffee</span></button>
+    <button type="button" data-label="PayPal iOS Redesign" aria-label="Show PayPal iOS Redesign"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">03</span>PayPal iOS Redesign</span></button>
+    <button type="button" data-label="Henstone Distillery" aria-label="Show Henstone Distillery"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">04</span>Henstone Distillery</span></button>
+    <button type="button" data-label="Liverpool Pound" aria-label="Show Liverpool Pound"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">05</span>Liverpool Pound</span></button>
+    <button type="button" data-label="Shine Dental" aria-label="Show Shine Dental"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">06</span>Shine Dental</span></button>
+    <button type="button" data-label="broken SPARK" aria-label="Show broken SPARK"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">07</span>broken SPARK</span></button>
+  </nav>
+      </div>
+    </div>
+  </div>
 
+  <div class="hero__how">
         <div class="pipeline" data-pipeline>
           <p class="pipeline__head"><span class="pipeline__dot" aria-hidden="true"></span>Live build <span>Trade brand pack generator</span></p>
           <div class="pipeline__flow">
@@ -91,81 +160,6 @@
             </div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Door 2: Design. The original project hero: the whole page takes
-         the colour of the work on show (js/hero.js). -->
-    <section class="door door--design" data-door="design" aria-labelledby="design-title">
-      <div class="door__head">
-        <p class="door__label"><span class="door__num">02</span><span>Design</span><span class="door__tag">10+ years</span></p>
-        <h2 class="door__title" id="design-title">Brands people actually <em>remember.</em></h2>
-      </div>
-
-    <!-- Featured work. Order is shuffled on every load by js/hero.js -->
-    <div class="hero-stage">
-      <a class="hero-slide" href="#project-roberts" data-label="Roberts Electrical" data-name="Roberts" data-em="Electrical" data-tags="Identity · Collateral" data-result="Full identity system" data-bg="#FFFFFF" data-tone="light" data-accent="#1B2A4A" aria-label="See the Roberts Electrical project">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/roberts-electrical-1-640.webp 640w, assets/images/projects/roberts-electrical-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/roberts-electrical-1.jpg" alt="Roberts Electrical logo lockup in navy and gold" width="1800" height="981" loading="eager" decoding="async" fetchpriority="high" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-ravens-perch" data-label="Ravens Perch Coffee" data-name="Ravens Perch" data-em="Coffee" data-tags="Identity · Packaging · Web" data-result="+80% footfall" data-bg="#262223" data-tone="dark" data-accent="#D5BF85" aria-label="See the Ravens Perch Coffee project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/ravens-perch-2-640.webp 640w, assets/images/projects/ravens-perch-2-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/ravens-perch-2.jpg" alt="Ravens Perch Coffee gold raven brand mark" width="1800" height="1012" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-paypal" data-label="PayPal iOS Redesign" data-name="PayPal iOS" data-em="Redesign" data-tags="Branding · UI" data-result="Selected for final review" data-bg="#1B1B1B" data-tone="dark" data-accent="#4DA3FF" aria-label="See the PayPal iOS Redesign project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/paypal-1-640.webp 640w, assets/images/projects/paypal-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/paypal-1.jpg" alt="PayPal iOS app redesign screens" width="1800" height="1186" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-henstone" data-label="Henstone Distillery" data-name="Henstone" data-em="Distillery" data-tags="Marketing Collateral" data-result="Gin launch collateral" data-bg="#222424" data-tone="dark" data-accent="#6FB7B4" aria-label="See the Henstone Distillery project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/henstone-1-640.webp 640w, assets/images/projects/henstone-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/henstone-1.jpg" alt="Henstone Distillery gin bottle marketing collateral" width="1800" height="1200" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-liverpool-pound" data-label="Liverpool Pound" data-name="Liverpool" data-em="Pound" data-tags="Website Design" data-result="Fully responsive" data-bg="#BAB6B4" data-tone="light" data-accent="#20303F" aria-label="See the Liverpool Pound project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/liverpool-pound-1-640.webp 640w, assets/images/projects/liverpool-pound-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/liverpool-pound-1.jpg" alt="Liverpool Pound website homepage design" width="1800" height="1012" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-shine-dental" data-label="Shine Dental" data-name="Shine" data-em="Dental" data-tags="Logo · Collateral" data-result="+25% mobile conversion" data-bg="#2A2A2A" data-tone="dark" data-accent="#A6CE39" aria-label="See the Shine Dental project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/shine-dental-1-640.webp 640w, assets/images/projects/shine-dental-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/shine-dental-1.jpg" alt="Shine Dental Implants logo and branding" width="1800" height="1201" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-      <a class="hero-slide" href="#project-broken-spark" data-label="broken SPARK" data-name="broken" data-em="SPARK" data-tags="Logo Design" data-result="+20% brand recognition" data-bg="#DCE1E4" data-tone="light" data-accent="#1F7A6E" aria-label="See the broken SPARK project" tabindex="-1">
-        <picture>
-          <source type="image/webp" srcset="assets/images/projects/broken-spark-1-640.webp 640w, assets/images/projects/broken-spark-1-1280.webp 1280w" sizes="(max-width: 1000px) 100vw, 44vw" />
-          <img src="assets/images/projects/broken-spark-1.jpg" alt="broken SPARK logo re-design" width="1800" height="1050" loading="lazy" decoding="async" />
-        </picture>
-      </a>
-    </div>
-
-    <div class="hero__caption">
-      <span class="hero__count" aria-hidden="true">01 / 07</span>
-      <div class="hero__cap-text" aria-live="polite">
-        <p class="hero__cap-name">Roberts <em>Electrical</em></p>
-        <p class="hero__cap-meta"><span>Identity · Collateral</span><strong>Full identity system</strong></p>
-      </div>
-    </div>
-
-  <nav class="hero-rail" aria-label="Featured projects">
-    <button type="button" data-label="Roberts Electrical" aria-label="Show Roberts Electrical"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">01</span>Roberts Electrical</span></button>
-    <button type="button" data-label="Ravens Perch Coffee" aria-label="Show Ravens Perch Coffee"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">02</span>Ravens Perch Coffee</span></button>
-    <button type="button" data-label="PayPal iOS Redesign" aria-label="Show PayPal iOS Redesign"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">03</span>PayPal iOS Redesign</span></button>
-    <button type="button" data-label="Henstone Distillery" aria-label="Show Henstone Distillery"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">04</span>Henstone Distillery</span></button>
-    <button type="button" data-label="Liverpool Pound" aria-label="Show Liverpool Pound"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">05</span>Liverpool Pound</span></button>
-    <button type="button" data-label="Shine Dental" aria-label="Show Shine Dental"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">06</span>Shine Dental</span></button>
-    <button type="button" data-label="broken SPARK" aria-label="Show broken SPARK"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">07</span>broken SPARK</span></button>
-  </nav>
-    </section>
   </div>
 </header>
 
@@ -560,6 +554,9 @@
 </section>
 
 </main>
+
+<!-- Phones: the CTA docks at the bottom once the hero has scrolled away -->
+<a class="cta-dock btn btn--accent" href="mailto:nic.designer@icloud.com?subject=What%20eats%20my%20week" tabindex="-1" aria-hidden="true">Tell me what eats your week</a>
 
 <footer class="site-footer">
   <span>© <span id="year"></span> Nic Whitby</span>

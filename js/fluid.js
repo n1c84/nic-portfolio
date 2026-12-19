@@ -1,7 +1,7 @@
-// Nic Whitby — Build door
-// 1. A liquid of metaballs inside the Build door. It is drawn small and
-//    scaled up by CSS, and takes the accent of the project showing in the
-//    Design door (js/hero.js sends a "herotheme" event on each change).
+// Nic Whitby — hero liquid and pipeline
+// 1. A liquid of metaballs across the hero stage, gathered around the
+//    pipeline card. It is drawn small and scaled up by CSS, and takes the
+//    accent of the project on show (js/hero.js sends a "herotheme" event).
 // 2. The pipeline card plays the brand pack generator, step by step.
 //
 // Reduced motion: one still frame of the liquid, and every pipeline step lit.
@@ -12,8 +12,19 @@
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
+  // Soften the drops on the small canvas itself, which is far cheaper than a
+  // CSS blur over the upscaled element. Browsers without canvas filters
+  // (older Safari) fall back to the CSS blur.
+  const softInCanvas = typeof ctx.filter === "string";
+  const buf = softInCanvas ? document.createElement("canvas") : null;
+  const bctx = buf && buf.getContext("2d");
+  if (softInCanvas) canvas.classList.add("is-soft");
   const door = canvas.parentElement;
-  const SCALE = 4; // one canvas pixel per 4 CSS pixels
+  // One canvas pixel per SCALE CSS pixels, coarser on big screens so the
+  // liquid never costs more than about 22,000 pixels a frame. CSS blurs the
+  // upscaled result, so it still reads as smooth.
+  const BUDGET = 22000;
+  let SCALE = 4;
   let W = 0, H = 0, img = null;
 
   /* ---------- Colour: eases towards the project's accent ---------- */
@@ -33,14 +44,15 @@
   });
 
   /* ---------- Balls: slow orbits around anchors in the lower right ---------- */
-  // Anchors sit in the upper right, around the pipeline card
+  // Anchors sit around the pipeline card. The canvas only covers the upper
+  // right of the stage (css/stage.css), which keeps each frame cheap.
   const balls = [
-    { ax: 0.80, ay: 0.20, r: 0.105, sx: 0.07, sy: 0.06, f: 0.00021, p: 0.0 },
-    { ax: 0.66, ay: 0.12, r: 0.075, sx: 0.09, sy: 0.05, f: 0.00027, p: 1.7 },
-    { ax: 0.93, ay: 0.38, r: 0.085, sx: 0.05, sy: 0.09, f: 0.00018, p: 3.1 },
-    { ax: 0.74, ay: 0.36, r: 0.055, sx: 0.12, sy: 0.08, f: 0.00033, p: 4.4 },
-    { ax: 0.96, ay: 0.08, r: 0.095, sx: 0.04, sy: 0.05, f: 0.00024, p: 2.3 },
-    { ax: 0.55, ay: 0.30, r: 0.04, sx: 0.10, sy: 0.10, f: 0.00041, p: 5.2 },
+    { ax: 0.68, ay: 0.25, r: 0.105, sx: 0.09, sy: 0.07, f: 0.00021, p: 0.0 },
+    { ax: 0.45, ay: 0.25, r: 0.075, sx: 0.12, sy: 0.06, f: 0.00027, p: 1.7 },
+    { ax: 0.89, ay: 0.48, r: 0.085, sx: 0.07, sy: 0.1, f: 0.00018, p: 3.1 },
+    { ax: 0.58, ay: 0.45, r: 0.055, sx: 0.16, sy: 0.1, f: 0.00033, p: 4.4 },
+    { ax: 0.94, ay: 0.2, r: 0.095, sx: 0.05, sy: 0.06, f: 0.00024, p: 2.3 },
+    { ax: 0.27, ay: 0.38, r: 0.04, sx: 0.14, sy: 0.12, f: 0.00041, p: 5.2 },
   ];
   // The pointer adds one more drop that the others reach towards
   const pointer = { x: 0, y: 0, on: false, r: 0.06, k: 0 };
@@ -54,17 +66,22 @@
 
   function resize() {
     const b = door.getBoundingClientRect();
+    SCALE = Math.max(4, Math.sqrt((b.width * b.height) / BUDGET));
     W = Math.max(40, Math.round(b.width / SCALE));
     H = Math.max(40, Math.round(b.height / SCALE));
-    canvas.width = W;
-    canvas.height = H;
+    // With canvas filters, the drops are drawn small, then scaled up twice
+    // and blurred inside the canvas, which keeps their edges smooth.
+    canvas.width = buf ? W * 2 : W;
+    canvas.height = buf ? H * 2 : H;
+    if (buf) { buf.width = W; buf.height = H; }
     img = ctx.createImageData(W, H);
   }
 
   function draw(t) {
     const data = img.data;
-    // drop size: from the width on wide doors, a little more on tall phones
-    const base = Math.min(W * (H > W * 1.4 ? 1.5 : 1), H * 1.2);
+    // drop size: from the width on wide screens, a little more on tall
+    // phones, kept modest so the work behind stays in view
+    const base = Math.min(W * (H > W * 1.4 ? 1.5 : 1), H * 1.2) * 0.85;
     // ball positions in canvas pixels
     const pts = balls.map((b) => ({
       x: (b.ax + Math.sin(t * b.f + b.p) * b.sx) * W,
@@ -94,7 +111,14 @@
         i += 4;
       }
     }
-    ctx.putImageData(img, 0, 0);
+    if (softInCanvas) {
+      bctx.putImageData(img, 0, 0);
+      ctx.clearRect(0, 0, W * 2, H * 2);
+      ctx.filter = `blur(${(16 / SCALE).toFixed(2)}px) saturate(1.15)`;
+      ctx.drawImage(buf, 0, 0, W * 2, H * 2);
+    } else {
+      ctx.putImageData(img, 0, 0);
+    }
   }
 
   let visible = true;

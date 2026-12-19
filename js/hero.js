@@ -1,7 +1,9 @@
-// Nic Whitby — project hero
-// Cycles the header through the work in a random order on every load.
-// The whole hero takes the dominant colour of the project on show, and the
-// text, nav and rail flip light/dark to stay readable.
+// Nic Whitby — one-stage hero
+// Cycles the work behind the AI pitch in a random order on every load.
+// The stage stays dark; the accent, liquid and nav take the colour of the
+// project on show, lifted until it glows on near-black.
+// Only the project on show and the next one are displayed, so the browser
+// fetches two images on arrival and each further one shortly before it shows.
 //
 // Independent of GSAP/Lenis: if those fail to load, this still runs.
 // Without JavaScript the first project simply shows, fully visible.
@@ -12,17 +14,16 @@
 
   const stage = hero.querySelector(".hero-stage");
   const rail = hero.querySelector(".hero-rail");
-  const count = hero.querySelector(".hero__count");
   const capText = hero.querySelector(".hero__cap-text");
+  const capLink = hero.querySelector(".hero__cap-link");
   const capName = hero.querySelector(".hero__cap-name");
   const capMeta = hero.querySelector(".hero__cap-meta");
+  const countNum = hero.querySelector(".hero__count-num");
   if (!stage || !rail) return;
 
   const DURATION = 5200; // ms each project stays on screen
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const LIGHT = { ink: "#111113", dim: "#45454C", line: "rgba(17, 17, 19, 0.16)" };
-  const DARK = { ink: "#F3F1EC", dim: "#B3AFA6", line: "rgba(243, 241, 236, 0.18)" };
 
   /* ---------- Shuffle once per page load ---------- */
   const pairs = [...stage.querySelectorAll(".hero-slide")].map((slide) => ({
@@ -56,27 +57,17 @@
   }
 
   function applyTheme(slide) {
-    const tone = slide.dataset.tone === "light" ? "light" : "dark";
-    const t = tone === "light" ? LIGHT : DARK;
-    hero.style.setProperty("--hero-bg", slide.dataset.bg);
-    hero.style.setProperty("--hero-ink", t.ink);
-    hero.style.setProperty("--hero-dim", t.dim);
-    hero.style.setProperty("--hero-line", t.line);
-    hero.style.setProperty("--hero-accent", slide.dataset.accent);
-    hero.dataset.tone = tone;
-    document.body.classList.toggle("hero-tone-light", tone === "light");
-
+    // The stage is always dark, so every accent is lifted to read on it
+    // (a navy accent becomes a soft periwinkle).
+    const accent = liftForDark(slide.dataset.accent);
+    hero.style.setProperty("--hero-accent", accent);
+    hero.style.setProperty("--build-accent", accent);
     // The nav lives outside .hero, so hand it the accent on the root.
     const root = document.documentElement.style;
-    root.setProperty("--nav-accent", slide.dataset.accent);
-    root.setProperty("--nav-accent-ink", inkOn(slide.dataset.accent));
-    // The Build door is always dark, so it takes the project's accent,
-    // lifted towards white until it glows against near-black (a navy accent
-    // becomes a soft periwinkle). Its liquid follows along via the event.
-    const buildAccent = liftForDark(slide.dataset.accent);
-    hero.style.setProperty("--build-accent", buildAccent);
+    root.setProperty("--nav-accent", accent);
+    root.setProperty("--nav-accent-ink", inkOn(accent));
     hero.dispatchEvent(new CustomEvent("herotheme", {
-      detail: { bg: slide.dataset.bg, accent: slide.dataset.accent, buildAccent, tone },
+      detail: { bg: slide.dataset.bg, accent: slide.dataset.accent, buildAccent: accent, tone: "dark" },
     }));
   }
 
@@ -118,20 +109,27 @@
     const result = document.createElement("strong");
     result.textContent = slide.dataset.result;
     capMeta.append(tags, result);
+    capLink.setAttribute("href", slide.getAttribute("href"));
+    capLink.setAttribute("aria-label", `See the ${slide.dataset.label} project`);
   }
 
+  let leaveTimer = null;
   function show(index, instant) {
     if (index === current) return;
+    const prev = current;
     current = index;
     elapsed = 0;
     const slide = slides[index];
 
+    // Displayed: the one on show, the one fading out, and the next one
+    // (so its image is already fetched when its turn comes).
+    clearTimeout(leaveTimer);
     slides.forEach((s, k) => {
-      const on = k === index;
-      s.classList.toggle("is-active", on);
-      s.tabIndex = on ? 0 : -1;
-      s.setAttribute("aria-hidden", on ? "false" : "true");
+      s.classList.toggle("is-active", k === index);
+      s.classList.toggle("is-next", k === (index + 1) % total);
+      s.classList.toggle("is-leaving", k === prev && !instant && !reduceMotion);
     });
+    leaveTimer = setTimeout(() => slides.forEach((s) => s.classList.remove("is-leaving")), 1300);
     buttons.forEach((b, k) => {
       b.setAttribute("aria-current", k === index ? "true" : "false");
       b.classList.toggle("is-done", k < index);
@@ -142,7 +140,7 @@
 
     applyTheme(slide);
     hero.dataset.active = slide.dataset.label;
-    if (count) count.textContent = `${pad(index + 1)} / ${pad(total)}`;
+    if (countNum) countNum.textContent = `${pad(index + 1)} / ${pad(total)}`;
 
     clearTimeout(captionTimer);
     if (instant || reduceMotion) {
@@ -160,7 +158,20 @@
   /* ---------- Controls ---------- */
   buttons.forEach((b, k) => b.addEventListener("click", () => show(k)));
 
-  [stage, hero.querySelector(".hero__caption")].forEach((el) => {
+  // Phones: swipe the work sideways to move between projects
+  let sx = null, sy = 0;
+  stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (sx === null) return;
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      show((current + (dx < 0 ? 1 : total - 1)) % total);
+      sx = null;
+    }
+  }, { passive: true });
+  stage.addEventListener("touchend", () => { sx = null; }, { passive: true });
+
+  [hero.querySelector(".hero__caption")].forEach((el) => {
     if (!el) return;
     el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovered = true; });
     el.addEventListener("pointerleave", () => { hovered = false; });
@@ -172,9 +183,25 @@
       // Nav follows the project colour only while the hero is in view;
       // below it, the rest of the page is gold, so the nav goes back to gold.
       document.body.classList.toggle("hero-in-view", onScreen);
-    }, { threshold: 0.15 }).observe(hero);
+      dock();
+    }, { threshold: 0.15 }).observe(hero.querySelector(".hero__screen") || hero);
   } else {
     document.body.classList.add("hero-in-view");
+  }
+
+  /* ---------- Phones: dock the CTA once the hero has scrolled away ---------- */
+  const dockEl = document.querySelector(".cta-dock");
+  const contact = document.querySelector("#contact");
+  let contactInView = false;
+  function dock() {
+    if (!dockEl) return;
+    const on = !onScreen && !contactInView;
+    dockEl.classList.toggle("is-shown", on);
+    dockEl.tabIndex = on ? 0 : -1;
+    dockEl.setAttribute("aria-hidden", on ? "false" : "true");
+  }
+  if (contact && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => { contactInView = entries[0].isIntersecting; dock(); }).observe(contact);
   }
 
   /* ---------- Timer: one clock drives both the rail and the change ---------- */
