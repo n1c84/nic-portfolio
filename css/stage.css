@@ -200,7 +200,7 @@ html:not(.js) .hero .hero-slide:first-child {
   justify-self: end;
   width: 100%;
   max-width: 600px;
-  margin-bottom: 3rem;
+  margin-bottom: clamp(4rem, 8vh, 6.5rem);
 }
 @media (min-width: 1001px) {
   .hero .pipeline {
@@ -482,7 +482,7 @@ html:not(.js) .hero .hero-slide:first-child {
     font-size: clamp(2.8rem, 5.4vw, 5.6rem);
   }
   .hero__how {
-    margin-bottom: 1.75rem;
+    margin-bottom: 3rem;
   }
 }
 
