@@ -50,18 +50,122 @@ await test("nav reads Build and Design, with no About link", async () => {
   await ctx.close();
 });
 
-await test("hero has a Build door before a Design door", async () => {
+await test("hero is one stage, with no Build and Design halves", async () => {
   const { page, ctx } = await open();
-  const doors = await page.$$eval(".hero [data-door]", (d) => d.map((x) => x.dataset.door));
-  assert(JSON.stringify(doors) === JSON.stringify(["build", "design"]), `doors were ${JSON.stringify(doors)}`);
+  assert(await page.locator(".hero [data-door], .hero__doors").count() === 0, "hero still has door halves");
+  const w = await page.$eval(".hero-stage", (s) => s.getBoundingClientRect().width);
+  assert(w >= 1440 - 2, `project backdrop is ${Math.round(w)}px wide, not full width`);
+  const order = await page.evaluate(() => {
+    const h1 = document.querySelector(".hero h1").getBoundingClientRect();
+    const pipe = document.querySelector(".hero .pipeline").getBoundingClientRect();
+    return { h1Left: h1.left, pipeLeft: pipe.left };
+  });
+  assert(order.pipeLeft > order.h1Left + 400, "pipeline should sit to the right of the headline");
   await ctx.close();
 });
 
-await test("Build door CTA asks what eats your week and opens an email", async () => {
+await test("desktop hero is balanced: both columns centred together, no dead band", async () => {
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1680, height: 1050 }]) {
+    const { page, ctx } = await open({ viewport: vp });
+    const r = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const copy = box(".hero__copy"), pipe = box(".hero .pipeline"), rail = box(".hero .hero-rail");
+      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: pipe.top, sideMid: (pipe.top + rail.bottom) / 2, pipeRight: pipe.right, railRight: rail.right };
+    });
+    assert(Math.abs(r.copyMid - r.sideMid) < 60, `${vp.width}px: columns are off-centre by ${Math.round(r.copyMid - r.sideMid)}px`);
+    assert(r.copyTop < vp.height * 0.32, `${vp.width}px: headline block starts ${Math.round(r.copyTop)}px down, leaving a dead band above it`);
+    assert(Math.abs(r.pipeRight - r.railRight) < 2, `${vp.width}px: pipeline and project rail do not share a right edge`);
+    await ctx.close();
+  }
+});
+
+await test("liquid highlight sits under the cursor, wherever it is on the hero", async () => {
   const { page, ctx } = await open();
-  const cta = page.locator('.hero [data-door="build"] a', { hasText: "Tell me what eats your week" });
-  assert(await cta.count() === 1, "CTA not found in the Build door");
+  const cta = await page.locator(".hero .btn--accent").boundingBox();
+  const x = cta.x + cta.width - 20, y = cta.y + cta.height / 2;
+  await page.mouse.move(x - 40, y);
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.waitForTimeout(1200);
+  const alpha = await page.evaluate(([x, y]) => {
+    const c = document.querySelector(".hero .fluid"), b = c.getBoundingClientRect();
+    if (x < b.left || x > b.right || y < b.top || y > b.bottom) return -1;
+    const px = Math.floor(((x - b.left) / b.width) * c.width), py = Math.floor(((y - b.top) / b.height) * c.height);
+    return c.getContext("2d").getImageData(px, py, 1, 1).data[3];
+  }, [x, y]);
+  assert(alpha !== -1, "the liquid does not reach the CTA, so it cannot follow the cursor there");
+  assert(alpha > 120, `no highlight under the cursor (alpha ${alpha})`);
+  await ctx.close();
+});
+
+await test("hero CTA asks what eats your week and opens an email", async () => {
+  const { page, ctx } = await open();
+  const cta = page.locator(".hero a", { hasText: "Tell me what eats your week" });
+  assert(await cta.count() === 1, "CTA not found in the hero");
   assert((await cta.getAttribute("href")).startsWith("mailto:"), "CTA is not a mailto link");
+  await ctx.close();
+});
+
+await test("only the showing and next project images load at first", async () => {
+  const { page, ctx } = await open();
+  await page.waitForTimeout(800);
+  const loaded = await page.$$eval(".hero-slide img", (imgs) => imgs.filter((i) => i.naturalWidth > 0).length);
+  assert(loaded >= 1 && loaded <= 2, `${loaded} hero images loaded on arrival`);
+  await ctx.close();
+});
+
+await test("caption names the project on show and links to it", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  const active = await page.$eval(".hero-slide.is-active", (s) => ({ href: s.getAttribute("href"), label: s.dataset.label }));
+  const link = page.locator(".hero__cap-link");
+  assert(await link.getAttribute("href") === active.href, "caption link does not match the project on show");
+  await link.click();
+  await page.waitForTimeout(300);
+  const id = active.href.slice(1);
+  assert(await page.getAttribute(`#${id} .fold__bar`, "aria-expanded") === "true", `${active.label} did not open from the caption`);
+  await ctx.close();
+});
+
+await test("phone: work on top, headline and CTA within the first screen", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const r = await page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    return { stage: box(".hero-stage"), h1: box(".hero h1"), cta: box(".hero .btn--accent"), pipe: box(".hero .pipeline") };
+  });
+  assert(r.stage.top < 10 && r.stage.bottom < r.h1.bottom, "project image is not above the headline");
+  assert(r.cta.bottom <= 844, `CTA ends at ${Math.round(r.cta.bottom)}px, below the first screen`);
+  assert(r.pipe.top >= 800, `pipeline starts at ${Math.round(r.pipe.top)}px, inside the first screen`);
+  await ctx.close();
+});
+
+await test("phone: a swipe changes the project", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto(URL_, { waitUntil: "load" });
+  await page.waitForTimeout(300);
+  const before = await page.$eval(".hero-slide.is-active", (s) => s.dataset.label);
+  await page.evaluate(() => {
+    const el = document.querySelector(".hero-stage");
+    const t = (x) => new Touch({ identifier: 2, target: el, clientX: x, clientY: 200 });
+    el.dispatchEvent(new TouchEvent("touchstart", { touches: [t(300)], changedTouches: [t(300)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent("touchmove", { touches: [t(120)], changedTouches: [t(120)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [t(120)], bubbles: true }));
+  });
+  await page.waitForTimeout(200);
+  const after = await page.$eval(".hero-slide.is-active", (s) => s.dataset.label);
+  assert(before !== after, "swiping left did not move to the next project");
+  await ctx.close();
+});
+
+await test("phone: CTA docks at the bottom once the hero has scrolled away", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const shown = () => page.$eval(".cta-dock", (d) => d.classList.contains("is-shown"));
+  assert(!(await shown()), "dock shows over the hero");
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("#build").offsetTop));
+  await page.waitForTimeout(400);
+  assert(await shown(), "dock did not appear after scrolling");
+  await page.evaluate(() => document.querySelector("#contact").scrollIntoView());
+  await page.waitForTimeout(400);
+  assert(!(await shown()), "dock should hide at Get in touch");
   await ctx.close();
 });
 
@@ -72,9 +176,9 @@ await test("Build section features the brand pack generator", async () => {
   await ctx.close();
 });
 
-await test("Build door takes the colour of the project on show", async () => {
+await test("accent and liquid take the colour of the project on show", async () => {
   const { page, ctx } = await open();
-  const accent = () => page.$eval(".hero", (h) => getComputedStyle(h).getPropertyValue("--build-accent").trim());
+  const accent = () => page.$eval(".hero", (h) => getComputedStyle(h).getPropertyValue("--hero-accent").trim());
   const before = await accent();
   const buttons = page.locator(".hero-rail button");
   const current = await buttons.evaluateAll((bs) => bs.findIndex((b) => b.getAttribute("aria-current") === "true"));
@@ -82,7 +186,7 @@ await test("Build door takes the colour of the project on show", async () => {
   await page.waitForTimeout(200);
   const after = await accent();
   assert(before !== after, `accent did not change (${before})`);
-  const fluid = await page.$eval('[data-door="build"] .fluid', (c) => c.dataset.colour);
+  const fluid = await page.$eval(".hero .fluid", (c) => c.dataset.colour);
   assert(fluid && fluid.toLowerCase() === after.toLowerCase(), `fluid colour ${fluid} did not follow accent ${after}`);
   await ctx.close();
 });
@@ -164,14 +268,6 @@ await test("clicking a project strip opens it", async () => {
   assert(await bar.getAttribute("aria-expanded") === "true", "strip did not report open");
   const h = await page.$eval("#project-henstone", (p) => p.getBoundingClientRect().height);
   assert(h > 400, `opened project is only ${Math.round(h)}px tall`);
-  await ctx.close();
-});
-
-await test("a hero slide link opens its project", async () => {
-  const { page, ctx } = await open({ reducedMotion: "reduce" });
-  await page.evaluate(() => document.querySelector('.hero-slide[href="#project-paypal"]').click());
-  await page.waitForTimeout(300);
-  assert(await page.getAttribute("#project-paypal .fold__bar", "aria-expanded") === "true", "PayPal project did not open from the hero link");
   await ctx.close();
 });
 
