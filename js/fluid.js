@@ -43,21 +43,20 @@
     if (reduceMotion) { colour = target.slice(); draw(performance.now()); }
   });
 
-  /* ---------- Balls: slow orbits around anchors in the lower right ---------- */
-  // Anchors sit around the pipeline card. The canvas only covers the upper
-  // right of the stage (css/stage.css), which keeps each frame cheap.
+  /* ---------- Balls: slow orbits around the pipeline card ---------- */
   const balls = [
-    { ax: 0.68, ay: 0.25, r: 0.105, sx: 0.09, sy: 0.07, f: 0.00021, p: 0.0 },
-    { ax: 0.45, ay: 0.25, r: 0.075, sx: 0.12, sy: 0.06, f: 0.00027, p: 1.7 },
-    { ax: 0.89, ay: 0.48, r: 0.085, sx: 0.07, sy: 0.1, f: 0.00018, p: 3.1 },
-    { ax: 0.58, ay: 0.45, r: 0.055, sx: 0.16, sy: 0.1, f: 0.00033, p: 4.4 },
-    { ax: 0.94, ay: 0.2, r: 0.095, sx: 0.05, sy: 0.06, f: 0.00024, p: 2.3 },
-    { ax: 0.27, ay: 0.38, r: 0.04, sx: 0.14, sy: 0.12, f: 0.00041, p: 5.2 },
+    { ax: 0.80, ay: 0.32, r: 0.105, sx: 0.07, sy: 0.06, f: 0.00021, p: 0.0 },
+    { ax: 0.66, ay: 0.26, r: 0.075, sx: 0.09, sy: 0.05, f: 0.00027, p: 1.7 },
+    { ax: 0.93, ay: 0.46, r: 0.085, sx: 0.05, sy: 0.09, f: 0.00018, p: 3.1 },
+    { ax: 0.72, ay: 0.46, r: 0.055, sx: 0.12, sy: 0.08, f: 0.00033, p: 4.4 },
+    { ax: 0.95, ay: 0.2, r: 0.095, sx: 0.04, sy: 0.05, f: 0.00024, p: 2.3 },
+    { ax: 0.56, ay: 0.38, r: 0.04, sx: 0.10, sy: 0.10, f: 0.00041, p: 5.2 },
   ];
   // The pointer adds one more drop that the others reach towards
   const pointer = { x: 0, y: 0, on: false, r: 0.06, k: 0 };
+  // Measured against the canvas itself, so the drop lands under the cursor
   door.addEventListener("pointermove", (e) => {
-    const b = door.getBoundingClientRect();
+    const b = canvas.getBoundingClientRect();
     pointer.x = (e.clientX - b.left) / b.width;
     pointer.y = (e.clientY - b.top) / b.height;
     pointer.on = e.pointerType === "mouse";

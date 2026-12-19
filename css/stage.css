@@ -2,7 +2,8 @@
    One-stage hero. Loaded last.
    The work on show fills the stage behind the AI pitch; the accent, liquid
    and nav follow its colour (js/hero.js). The stage is always dark.
-   Wide screens: words left, pipeline top right, project caption bottom right.
+   Wide screens: words left; pipeline and project caption stacked right;
+   both columns centred together in the first screen.
    Tablets and phones: the work on top, the words below in thumb reach, and
    the pipeline straight after the first screen.
    ============================================ */
@@ -101,15 +102,12 @@ html:not(.js) .hero .hero-slide:first-child {
     radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 3px 3px;
 }
 
-/* Only over the upper right, where the drops gather: the blur is the
-   costliest part of a frame, so it covers as little as it can */
+/* Across the whole stage, so the pointer's drop can follow it anywhere */
 .hero .fluid {
   position: absolute;
-  top: 0;
-  right: 0;
-  left: auto;
-  width: 62%;
-  height: 80%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: -1;
   pointer-events: none;
   filter: blur(3px) saturate(1.15);
@@ -123,20 +121,29 @@ html:not(.js) .hero .hero-slide:first-child {
 
 .hero__frame {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  gap: 2rem clamp(2rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  /* the spacer rows keep the right-hand stack centred on the words */
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas:
+    "copy ."
+    "copy how"
+    "copy work"
+    "copy .";
+  column-gap: clamp(3rem, 5vw, 6rem);
+  row-gap: 0;
   max-width: 1640px;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0 auto;
-  padding: 8rem var(--gutter) 2.25rem;
+  padding: 7.5rem var(--gutter) 3.5rem;
+}
+.hero__first {
+  display: contents;
 }
 
 .hero__copy {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: end;
+  grid-area: copy;
+  align-self: center;
   display: flex;
   flex-direction: column;
   gap: 1.6rem;
@@ -169,14 +176,14 @@ html:not(.js) .hero .hero-slide:first-child {
 }
 .hero .hero__title {
   margin: 0;
-  font-size: clamp(2.8rem, 5.4vw, 6rem);
+  font-size: clamp(3.2rem, 6.5vw, 7.6rem);
   line-height: 0.98;
   letter-spacing: -0.03em;
 }
 .hero .hero__sub {
-  max-width: 44ch;
+  max-width: 42ch;
   margin: 0;
-  font-size: clamp(1rem, 1.15vw, 1.15rem);
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
   line-height: 1.6;
   color: var(--hero-dim);
 }
@@ -187,13 +194,36 @@ html:not(.js) .hero .hero-slide:first-child {
   margin-top: 0.6rem;
 }
 
-/* Pipeline floats top right on wide screens */
+/* Pipeline over the project caption, sharing one right edge */
 .hero__how {
-  position: absolute;
-  z-index: 2;
-  top: 8rem;
-  right: max(var(--gutter), calc((100% - 1640px) / 2 + var(--gutter)));
-  width: min(490px, 36vw);
+  grid-area: how;
+  justify-self: end;
+  width: 100%;
+  max-width: 600px;
+  margin-bottom: 3rem;
+}
+@media (min-width: 1001px) {
+  .hero .pipeline {
+    font-size: clamp(0.76rem, 0.95vw, 0.95rem);
+    padding: 1.4rem 1.5rem 1.5rem;
+  }
+  .hero .pipeline__head {
+    font-size: 0.84em;
+  }
+  .hero .pipeline__head span:last-child {
+    font-size: 1.22em;
+  }
+  .hero .pipeline__cap {
+    font-size: 0.76em;
+  }
+  .hero .pipeline__ai {
+    font-size: 0.74em;
+  }
+  .hero .hero__actions .btn {
+    min-height: 56px;
+    padding: 1rem 1.8rem;
+    font-size: 1rem;
+  }
 }
 .hero .pipeline {
   background: rgba(16, 16, 20, 0.55);
@@ -201,11 +231,10 @@ html:not(.js) .hero .hero-slide:first-child {
 
 /* Project caption and rail, bottom right */
 .hero__work {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: end;
+  grid-area: work;
   justify-self: end;
-  width: min(520px, 100%);
+  width: 100%;
+  max-width: 600px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -263,7 +292,7 @@ html:not(.js) .hero .hero-slide:first-child {
 }
 .hero .hero__cap-name {
   margin: 0;
-  font-size: clamp(1.6rem, 2.3vw, 2.2rem);
+  font-size: clamp(1.7rem, 2.6vw, 2.6rem);
 }
 .hero .hero__cap-meta {
   justify-content: flex-end;
@@ -301,26 +330,35 @@ html:not(.js) .hero .hero-slide:first-child {
 @media (max-width: 1000px) {
   .hero .hero-stage {
     bottom: auto;
-    height: 62%;
+    height: 62svh;
   }
   .hero .hero-slide img {
     object-position: 50% 40%;
   }
   .hero .fluid {
-    width: 100%;
-    height: 62%;
+    bottom: auto;
+    height: 62svh;
   }
   .hero__shade {
+    bottom: auto;
+    height: 100vh;
+    height: 100svh;
     background:
       linear-gradient(to bottom, rgba(11, 11, 13, 0.55) 0%, rgba(11, 11, 13, 0.1) 18%, rgba(11, 11, 13, 0.2) 38%, var(--bg) 62%),
       radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 3px 3px;
   }
   .hero__frame {
+    display: block;
+    min-height: 0;
+    padding: 6.5rem var(--gutter) 2rem;
+  }
+  .hero__first {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     gap: 1.75rem;
-    padding: 6.5rem var(--gutter) 1.75rem;
+    min-height: calc(100svh - 6.5rem);
+    padding-bottom: 1.75rem;
   }
   .hero__work {
     order: -1;
@@ -391,10 +429,8 @@ html:not(.js) .hero .hero-slide:first-child {
     font-size: clamp(2.4rem, 9.6vw, 4.2rem);
   }
   .hero__how {
-    position: static;
-    width: auto;
     max-width: 560px;
-    padding: 1.25rem var(--gutter) 0;
+    margin: 1.25rem 0 0;
   }
 
   .cta-dock {
@@ -436,14 +472,17 @@ html:not(.js) .hero .hero-slide:first-child {
   }
 }
 
-/* Short, wide windows (landscape phones): keep the words clear of the pipeline */
+/* Short, wide windows: a little less room above for the nav */
 @media (min-width: 1001px) and (max-height: 760px) {
-  .hero__how {
-    top: 6.5rem;
-    width: min(420px, 32vw);
-  }
   .hero__frame {
-    padding-top: 6.5rem;
+    padding-top: 6.25rem;
+    padding-bottom: 2rem;
+  }
+  .hero .hero__title {
+    font-size: clamp(2.8rem, 5.4vw, 5.6rem);
+  }
+  .hero__how {
+    margin-bottom: 1.75rem;
   }
 }
 

@@ -97,6 +97,9 @@
     <canvas class="fluid" aria-hidden="true"></canvas>
 
     <div class="hero__frame">
+      <!-- The first screen on phones. On wide screens its two parts join
+           the frame's grid: words left, pipeline and project right. -->
+      <div class="hero__first">
       <div class="hero__copy">
         <p class="hero__label">Build <span>AI for small businesses</span></p>
         <h1 class="hero__title" id="hero-title">
@@ -130,11 +133,10 @@
     <button type="button" data-label="Shine Dental" aria-label="Show Shine Dental"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">06</span>Shine Dental</span></button>
     <button type="button" data-label="broken SPARK" aria-label="Show broken SPARK"><span class="hero-rail__track"><span class="hero-rail__bar"></span></span><span class="hero-rail__label"><span class="hero-rail__num">07</span>broken SPARK</span></button>
   </nav>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <div class="hero__how">
+      <div class="hero__how">
         <div class="pipeline" data-pipeline>
           <p class="pipeline__head"><span class="pipeline__dot" aria-hidden="true"></span>Live build <span>Trade brand pack generator</span></p>
           <div class="pipeline__flow">
@@ -160,6 +162,8 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
   </div>
 </header>
 

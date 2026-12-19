@@ -64,6 +64,39 @@ await test("hero is one stage, with no Build and Design halves", async () => {
   await ctx.close();
 });
 
+await test("desktop hero is balanced: both columns centred together, no dead band", async () => {
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1680, height: 1050 }]) {
+    const { page, ctx } = await open({ viewport: vp });
+    const r = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const copy = box(".hero__copy"), pipe = box(".hero .pipeline"), rail = box(".hero .hero-rail");
+      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: pipe.top, sideMid: (pipe.top + rail.bottom) / 2, pipeRight: pipe.right, railRight: rail.right };
+    });
+    assert(Math.abs(r.copyMid - r.sideMid) < 60, `${vp.width}px: columns are off-centre by ${Math.round(r.copyMid - r.sideMid)}px`);
+    assert(r.copyTop < vp.height * 0.32, `${vp.width}px: headline block starts ${Math.round(r.copyTop)}px down, leaving a dead band above it`);
+    assert(Math.abs(r.pipeRight - r.railRight) < 2, `${vp.width}px: pipeline and project rail do not share a right edge`);
+    await ctx.close();
+  }
+});
+
+await test("liquid highlight sits under the cursor, wherever it is on the hero", async () => {
+  const { page, ctx } = await open();
+  const cta = await page.locator(".hero .btn--accent").boundingBox();
+  const x = cta.x + cta.width - 20, y = cta.y + cta.height / 2;
+  await page.mouse.move(x - 40, y);
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.waitForTimeout(1200);
+  const alpha = await page.evaluate(([x, y]) => {
+    const c = document.querySelector(".hero .fluid"), b = c.getBoundingClientRect();
+    if (x < b.left || x > b.right || y < b.top || y > b.bottom) return -1;
+    const px = Math.floor(((x - b.left) / b.width) * c.width), py = Math.floor(((y - b.top) / b.height) * c.height);
+    return c.getContext("2d").getImageData(px, py, 1, 1).data[3];
+  }, [x, y]);
+  assert(alpha !== -1, "the liquid does not reach the CTA, so it cannot follow the cursor there");
+  assert(alpha > 120, `no highlight under the cursor (alpha ${alpha})`);
+  await ctx.close();
+});
+
 await test("hero CTA asks what eats your week and opens an email", async () => {
   const { page, ctx } = await open();
   const cta = page.locator(".hero a", { hasText: "Tell me what eats your week" });
