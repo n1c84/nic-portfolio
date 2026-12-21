@@ -81,22 +81,18 @@ await test("desktop hero is balanced: copy centred on the screen, artwork above 
   }
 });
 
-await test("liquid highlight sits under the cursor, wherever it is on the hero", async () => {
-  const { page, ctx } = await open();
-  const cta = await page.locator(".hero .btn--accent").boundingBox();
-  const x = cta.x + cta.width - 20, y = cta.y + cta.height / 2;
-  await page.mouse.move(x - 40, y);
-  await page.mouse.move(x, y, { steps: 4 });
-  await page.waitForTimeout(1200);
-  const alpha = await page.evaluate(([x, y]) => {
-    const c = document.querySelector(".hero .fluid"), b = c.getBoundingClientRect();
-    if (x < b.left || x > b.right || y < b.top || y > b.bottom) return -1;
-    const px = Math.floor(((x - b.left) / b.width) * c.width), py = Math.floor(((y - b.top) / b.height) * c.height);
-    return c.getContext("2d").getImageData(px, py, 1, 1).data[3];
-  }, [x, y]);
-  assert(alpha !== -1, "the liquid does not reach the CTA, so it cannot follow the cursor there");
-  assert(alpha > 120, `no highlight under the cursor (alpha ${alpha})`);
-  await ctx.close();
+await test("one soft glow sits behind the artwork and text, with no bubbles", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx } = await open({ viewport });
+    const r = await page.evaluate(() => {
+      const z = (s) => +getComputedStyle(document.querySelector(s)).zIndex || 0;
+      return { glows: document.querySelectorAll(".hero-glow").length, canvases: document.querySelectorAll(".hero canvas").length, glow: z(".hero-glow"), art: z(".hero-stage"), slide: getComputedStyle(document.querySelector(".hero-slide.is-active")).backgroundColor };
+    });
+    assert(r.glows === 1 && r.canvases === 0, `${r.glows} glows and ${r.canvases} canvases in the hero`);
+    assert(r.glow < r.art && r.art < 0, `glow (layer ${r.glow}) is not behind the artwork (layer ${r.art})`);
+    assert(!/, 0\)$|transparent/.test(r.slide), "artwork is see-through, so the glow would tint it");
+    await ctx.close();
+  }
 });
 
 await test("hero CTA asks what eats your week and opens an email", async () => {
@@ -178,7 +174,7 @@ await test("Build section features the brand pack generator", async () => {
   await ctx.close();
 });
 
-await test("accent and liquid take the colour of the project on show", async () => {
+await test("accent takes the colour of the project on show", async () => {
   const { page, ctx } = await open();
   const accent = () => page.$eval(".hero", (h) => getComputedStyle(h).getPropertyValue("--hero-accent").trim());
   const before = await accent();
@@ -188,8 +184,6 @@ await test("accent and liquid take the colour of the project on show", async () 
   await page.waitForTimeout(200);
   const after = await accent();
   assert(before !== after, `accent did not change (${before})`);
-  const fluid = await page.$eval(".hero .fluid", (c) => c.dataset.colour);
-  assert(fluid && fluid.toLowerCase() === after.toLowerCase(), `fluid colour ${fluid} did not follow accent ${after}`);
   await ctx.close();
 });
 
@@ -202,21 +196,21 @@ await test("accent follows every project across the hero and nav, by click and b
       name: css(".hero__cap-name em", "color"),
       cta: css(".hero .btn--accent", "backgroundColor"),
       nav: getComputedStyle(document.documentElement).getPropertyValue("--nav-accent").trim(),
-      fluid: document.querySelector(".hero .fluid").dataset.colour,
+      glow: css(".hero-glow", "backgroundColor"),
     };
   });
   const start = await read();
   await page.waitForFunction((l) => document.querySelector(".hero").dataset.active !== l, start.label, { timeout: 9000 });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1700);
   const timed = await read();
-  for (const k of ["name", "cta", "nav", "fluid"]) assert(timed[k] !== start[k], `${k} kept ${start[k]} when the artwork changed by itself`);
+  for (const k of ["name", "cta", "nav", "glow"]) assert(timed[k] !== start[k], `${k} kept ${start[k]} when the artwork changed by itself`);
   const seen = [];
   for (let i = 0; i < 7; i++) {
     await page.locator(".hero-rail button").nth(i).click();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1700);
     seen.push(await read());
   }
-  for (const k of ["name", "cta", "nav", "fluid"]) {
+  for (const k of ["name", "cta", "nav", "glow"]) {
     const n = new Set(seen.map((s) => s[k])).size;
     assert(n === 7, `${k} shows ${n} different colours across 7 projects`);
   }
@@ -255,12 +249,13 @@ await test("menu button stays inside the menu on narrow phones", async () => {
   }
 });
 
-await test("fluid motion is running, and stops under reduced motion", async () => {
+await test("glow drifts, and stays still under reduced motion", async () => {
+  const name = (page) => page.$eval(".hero-glow", (g) => getComputedStyle(g).animationName);
   let { page, ctx } = await open();
-  assert(await page.$eval(".fluid", (c) => c.dataset.state) === "running", "fluid is not running");
+  assert(await name(page) !== "none", "glow is not moving");
   await ctx.close();
   ({ page, ctx } = await open({ reducedMotion: "reduce" }));
-  assert(await page.$eval(".fluid", (c) => c.dataset.state) === "still", "fluid should be still under reduced motion");
+  assert(await name(page) === "none", "glow should be still under reduced motion");
   await ctx.close();
 });
 

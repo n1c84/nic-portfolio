@@ -33,7 +33,6 @@
   .hero__cap-text { width: 100%; }
   .hero__cap-link::after { position: absolute; right: 0; top: 0.8rem; margin: 0; font-size: 0.9rem; color: var(--hero-ink); }
 }
-.hero .fluid { opacity: 0.68; }
 .hero .pipeline { background: rgba(14, 14, 17, 0.74); border-color: rgba(243, 241, 236, 0.14); }
 
 /* Small print you can read */
@@ -97,6 +96,7 @@
    upper right; the live build and caption sit below it.
    ============================================ */
 .hero .hero-slide img { opacity: 1; }
+.hero .hero-slide { background-color: var(--bg); } /* solid, so the glow never tints the artwork */
 @media (min-width: 1001px) {
   .hero .hero-stage { left: 45%; bottom: 36%;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%), linear-gradient(#000 66%, transparent); -webkit-mask-composite: source-in;
@@ -104,7 +104,6 @@
   .hero .hero-slide img { object-position: 50% 50%; }
   .hero .hero-slide[data-tone="light"] img { opacity: 0.86; }
   .hero__shade { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.6), rgba(11, 11, 13, 0) 16%); }
-  .hero .fluid { transform: translateY(21%); opacity: 0.55; }
   .hero__frame { grid-template-rows: 1fr auto auto; grid-template-areas: "copy ." "copy how" "copy work"; padding-bottom: 3.75rem; }
   .hero__how { margin-bottom: 2.2rem; }
 }
@@ -112,12 +111,11 @@
   .hero .hero-slide[data-tone="light"] img { opacity: 0.8; }
   .hero .hero-stage { height: 50svh;
     -webkit-mask-image: linear-gradient(#000 62%, transparent 86%); mask-image: linear-gradient(#000 62%, transparent 86%); }
-  .hero .fluid { opacity: 0.5; }
-  .hero__shade { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.6) 0%, rgba(11, 11, 13, 0) 16%, rgba(11, 11, 13, 0) 28%, var(--bg) 50%); }
+  .hero__shade { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.6) 0%, rgba(11, 11, 13, 0) 16%); }
 }
 
 /* Caption shadow: a soft dark fade that travels with the caption. */
-.hero .hero__work { position: relative; isolation: isolate; }
+.hero .hero__work { position: relative; } /* no isolation: the glow inside it layers behind the artwork */
 .hero .hero__work::before {
   content: "";
   position: absolute;
@@ -134,9 +132,9 @@
 }
 @media (min-width: 1001px) {
   .hero .hero__work::before {
-    inset: -2.4rem -4rem -3rem;
-    background: rgba(11, 11, 13, 0.86);
-    filter: blur(26px);
+    inset: -0.5rem -3rem -3rem;
+    background: rgba(11, 11, 13, 0.74);
+    filter: blur(44px);
   }
 }
 
