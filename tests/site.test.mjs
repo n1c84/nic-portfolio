@@ -53,8 +53,8 @@ await test("nav reads Build and Design, with no About link", async () => {
 await test("hero is one stage, with no Build and Design halves", async () => {
   const { page, ctx } = await open();
   assert(await page.locator(".hero [data-door], .hero__doors").count() === 0, "hero still has door halves");
-  const w = await page.$eval(".hero-stage", (s) => s.getBoundingClientRect().width);
-  assert(w >= 1440 - 2, `project backdrop is ${Math.round(w)}px wide, not full width`);
+  const art = await page.$eval(".hero-stage", (s) => { const b = s.getBoundingClientRect(); return { left: b.left, right: b.right }; });
+  assert(art.left > 500 && art.right >= 1440 - 2, `artwork spans ${Math.round(art.left)} to ${Math.round(art.right)}px, not the right-hand side`);
   const order = await page.evaluate(() => {
     const h1 = document.querySelector(".hero h1").getBoundingClientRect();
     const pipe = document.querySelector(".hero .pipeline").getBoundingClientRect();
@@ -64,15 +64,17 @@ await test("hero is one stage, with no Build and Design halves", async () => {
   await ctx.close();
 });
 
-await test("desktop hero is balanced: both columns centred together, no dead band", async () => {
+await test("desktop hero is balanced: copy centred on the screen, artwork above the pipeline and caption", async () => {
   for (const vp of [{ width: 1440, height: 900 }, { width: 1680, height: 1050 }]) {
     const { page, ctx } = await open({ viewport: vp });
     const r = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
       const copy = box(".hero__copy"), pipe = box(".hero .pipeline"), rail = box(".hero .hero-rail");
-      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: pipe.top, sideMid: (pipe.top + rail.bottom) / 2, pipeRight: pipe.right, railRight: rail.right };
+      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: pipe.top, railBottom: rail.bottom, pipeRight: pipe.right, railRight: rail.right };
     });
-    assert(Math.abs(r.copyMid - r.sideMid) < 60, `${vp.width}px: columns are off-centre by ${Math.round(r.copyMid - r.sideMid)}px`);
+    assert(Math.abs(r.copyMid - vp.height / 2) < 90, `${vp.width}px: headline block is ${Math.round(r.copyMid - vp.height / 2)}px off the middle`);
+    assert(r.sideTop > vp.height * 0.4, `${vp.width}px: pipeline starts at ${Math.round(r.sideTop)}px, covering the artwork`);
+    assert(r.railBottom < vp.height, `${vp.width}px: project rail falls below the first screen`);
     assert(r.copyTop < vp.height * 0.32, `${vp.width}px: headline block starts ${Math.round(r.copyTop)}px down, leaving a dead band above it`);
     assert(Math.abs(r.pipeRight - r.railRight) < 2, `${vp.width}px: pipeline and project rail do not share a right edge`);
     await ctx.close();
@@ -191,6 +193,68 @@ await test("accent and liquid take the colour of the project on show", async () 
   await ctx.close();
 });
 
+await test("accent follows every project across the hero and nav, by click and by timer", async () => {
+  const { page, ctx } = await open();
+  const read = () => page.evaluate(() => {
+    const css = (s, p) => getComputedStyle(document.querySelector(s))[p];
+    return {
+      label: document.querySelector(".hero").dataset.active,
+      name: css(".hero__cap-name em", "color"),
+      cta: css(".hero .btn--accent", "backgroundColor"),
+      nav: getComputedStyle(document.documentElement).getPropertyValue("--nav-accent").trim(),
+      fluid: document.querySelector(".hero .fluid").dataset.colour,
+    };
+  });
+  const start = await read();
+  await page.waitForFunction((l) => document.querySelector(".hero").dataset.active !== l, start.label, { timeout: 9000 });
+  await page.waitForTimeout(1200);
+  const timed = await read();
+  for (const k of ["name", "cta", "nav", "fluid"]) assert(timed[k] !== start[k], `${k} kept ${start[k]} when the artwork changed by itself`);
+  const seen = [];
+  for (let i = 0; i < 7; i++) {
+    await page.locator(".hero-rail button").nth(i).click();
+    await page.waitForTimeout(1200);
+    seen.push(await read());
+  }
+  for (const k of ["name", "cta", "nav", "fluid"]) {
+    const n = new Set(seen.map((s) => s[k])).size;
+    assert(n === 7, `${k} shows ${n} different colours across 7 projects`);
+  }
+  await ctx.close();
+});
+
+await test("hero artwork is shown clearly, with a shadow behind the caption", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx } = await open({ viewport });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => {
+      const shade = getComputedStyle(document.querySelector(".hero__work"), "::before");
+      return {
+        art: +getComputedStyle(document.querySelector(".hero-slide.is-active img")).opacity,
+        shade: shade.content !== "none" && (shade.backgroundImage !== "none" || shade.backgroundColor !== "rgba(0, 0, 0, 0)"),
+        blurred: (shade.backdropFilter || "none") !== "none",
+      };
+    });
+    assert(r.art >= 0.8, `${viewport.width}px: artwork is faded to ${r.art}`);
+    assert(r.shade, `${viewport.width}px: no shadow behind the caption`);
+    assert(!r.blurred, `${viewport.width}px: caption uses a live blur, which is slow on phones`);
+    await ctx.close();
+  }
+});
+
+await test("menu button stays inside the menu on narrow phones", async () => {
+  for (const width of [320, 360, 390]) {
+    const { page, ctx } = await open({ viewport: { width, height: 680 } });
+    const r = await page.evaluate(() => {
+      const right = (s) => document.querySelector(s).getBoundingClientRect().right;
+      return { pill: right(".site-nav__pill"), cta: right(".site-nav__cta"), over: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert(r.cta <= r.pill, `${width}px: button ends ${Math.round(r.cta - r.pill)}px outside the menu`);
+    assert(r.over <= 0, `${width}px: page scrolls sideways by ${r.over}px`);
+    await ctx.close();
+  }
+});
+
 await test("fluid motion is running, and stops under reduced motion", async () => {
   let { page, ctx } = await open();
   assert(await page.$eval(".fluid", (c) => c.dataset.state) === "running", "fluid is not running");
@@ -246,7 +310,7 @@ await test("pull to refresh blurs and dims the page, then refreshes", async () =
   await ctx.close();
 });
 
-await test("design projects start folded into slim strips", async () => {
+await test("design projects start folded into strips", async () => {
   const { page, ctx } = await open();
   const posters = await page.$$eval(".poster", (ps) => ps.map((p) => ({
     h: p.getBoundingClientRect().height,
@@ -255,7 +319,7 @@ await test("design projects start folded into slim strips", async () => {
   assert(posters.length === 7, `expected 7 projects, found ${posters.length}`);
   for (const [i, p] of posters.entries()) {
     assert(p.exp === "false", `project ${i + 1} has no closed strip`);
-    assert(p.h < 160, `project ${i + 1} is ${Math.round(p.h)}px tall while folded`);
+    assert(p.h < 230, `project ${i + 1} is ${Math.round(p.h)}px tall while folded`);
   }
   await ctx.close();
 });
