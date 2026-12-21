@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/pull.css" />
 <link rel="stylesheet" href="css/fold.css" />
 <link rel="stylesheet" href="css/stage.css" />
+<link rel="stylesheet" href="css/refine.css" />
 </head>
 <body>
 
@@ -46,32 +47,32 @@
 
 <header class="hero" data-active="Roberts Electrical">
   <!-- One stage: the work on show fills the background, the AI pitch sits
-       over it, and the accent, liquid and nav follow the project's colour
-       (js/hero.js, js/fluid.js). -->
+       over it, and the accent, glow and nav follow the project's colour
+       (js/hero.js). -->
   <div class="hero__screen">
     <div class="hero-stage">
-      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-roberts" data-label="Roberts Electrical" data-name="Roberts" data-em="Electrical" data-tags="Identity · Collateral" data-result="Full identity system" data-bg="#FFFFFF" data-tone="light" data-accent="#1B2A4A">
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-roberts" data-label="Roberts Electrical" data-name="Roberts" data-em="Electrical" data-tags="Identity · Collateral" data-result="Full identity system" data-bg="#12294c" data-tone="dark" data-accent="#1B2A4A">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/roberts-electrical-1-640.webp 640w, assets/images/projects/roberts-electrical-1-1280.webp 1280w" sizes="100vw" />
-          <img src="assets/images/projects/roberts-electrical-1.jpg" alt="Roberts Electrical logo lockup in navy and gold" width="1800" height="981" loading="lazy" decoding="async" />
+          <source type="image/webp" srcset="assets/images/projects/roberts-hero-640.webp 640w, assets/images/projects/roberts-hero-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/roberts-hero-1280.webp" alt="Roberts Electrical logo lockup in navy and gold" width="1280" height="896" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-ravens-perch" data-label="Ravens Perch Coffee" data-name="Ravens Perch" data-em="Coffee" data-tags="Identity · Packaging · Web" data-result="+80% footfall" data-bg="#262223" data-tone="dark" data-accent="#D5BF85">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/ravens-perch-2-640.webp 640w, assets/images/projects/ravens-perch-2-1280.webp 1280w" sizes="100vw" />
-          <img src="assets/images/projects/ravens-perch-2.jpg" alt="Ravens Perch Coffee gold raven brand mark" width="1800" height="1012" loading="lazy" decoding="async" />
+          <source type="image/webp" srcset="assets/images/projects/ravens-hero-640.webp 640w, assets/images/projects/ravens-hero-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/ravens-hero-1280.webp" alt="Ravens Perch Coffee gold raven brand mark" width="1280" height="914" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-paypal" data-label="PayPal iOS Redesign" data-name="PayPal iOS" data-em="Redesign" data-tags="Branding · UI" data-result="Selected for final review" data-bg="#1B1B1B" data-tone="dark" data-accent="#4DA3FF">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/paypal-1-640.webp 640w, assets/images/projects/paypal-1-1280.webp 1280w" sizes="100vw" />
-          <img src="assets/images/projects/paypal-1.jpg" alt="PayPal iOS app redesign screens" width="1800" height="1186" loading="lazy" decoding="async" />
+          <source type="image/webp" srcset="assets/images/projects/paypal-hero-640.webp 640w, assets/images/projects/paypal-hero-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/paypal-hero-1280.webp" alt="PayPal iOS app redesign screens" width="1280" height="843" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-henstone" data-label="Henstone Distillery" data-name="Henstone" data-em="Distillery" data-tags="Marketing Collateral" data-result="Gin launch collateral" data-bg="#222424" data-tone="dark" data-accent="#6FB7B4">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/henstone-1-640.webp 640w, assets/images/projects/henstone-1-1280.webp 1280w" sizes="100vw" />
-          <img src="assets/images/projects/henstone-1.jpg" alt="Henstone Distillery gin bottle marketing collateral" width="1800" height="1200" loading="lazy" decoding="async" />
+          <source type="image/webp" srcset="assets/images/projects/henstone-hero-640.webp 640w, assets/images/projects/henstone-hero-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/henstone-hero-1280.webp" alt="Henstone Distillery gin bottle marketing collateral" width="1280" height="853" loading="lazy" decoding="async" />
         </picture>
       </a>
       <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-liverpool-pound" data-label="Liverpool Pound" data-name="Liverpool" data-em="Pound" data-tags="Website Design" data-result="Fully responsive" data-bg="#BAB6B4" data-tone="light" data-accent="#20303F">
@@ -86,15 +87,14 @@
           <img src="assets/images/projects/shine-dental-1.jpg" alt="Shine Dental Implants logo and branding" width="1800" height="1201" loading="lazy" decoding="async" />
         </picture>
       </a>
-      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-broken-spark" data-label="broken SPARK" data-name="broken" data-em="SPARK" data-tags="Logo Design" data-result="+20% brand recognition" data-bg="#DCE1E4" data-tone="light" data-accent="#1F7A6E">
+      <a class="hero-slide" tabindex="-1" aria-hidden="true" href="#project-broken-spark" data-label="broken SPARK" data-name="broken" data-em="SPARK" data-tags="Logo Design" data-result="+20% brand recognition" data-bg="#111114" data-tone="dark" data-accent="#1F7A6E">
         <picture>
-          <source type="image/webp" srcset="assets/images/projects/broken-spark-1-640.webp 640w, assets/images/projects/broken-spark-1-1280.webp 1280w" sizes="100vw" />
-          <img src="assets/images/projects/broken-spark-1.jpg" alt="broken SPARK logo re-design" width="1800" height="1050" loading="lazy" decoding="async" />
+          <source type="image/webp" srcset="assets/images/projects/spark-hero-640.webp 640w, assets/images/projects/spark-hero-1280.webp 1280w" sizes="100vw" />
+          <img src="assets/images/projects/spark-hero-1280.webp" alt="broken SPARK logo re-design" width="1280" height="896" loading="lazy" decoding="async" />
         </picture>
       </a>
     </div>
     <div class="hero__shade" aria-hidden="true"></div>
-    <canvas class="fluid" aria-hidden="true"></canvas>
 
     <div class="hero__frame">
       <!-- The first screen on phones. On wide screens its two parts join
@@ -115,6 +115,7 @@
       </div>
 
       <div class="hero__work">
+        <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero__caption">
           <p class="hero__count"><span>Design work</span> <span class="hero__count-num">01 / 07</span></p>
           <div class="hero__cap-text" aria-live="polite">
@@ -575,7 +576,7 @@
 <script defer src="js/fold.js"></script>
 <script defer src="js/main.js"></script>
 <script defer src="js/hero.js"></script>
-<script defer src="js/fluid.js"></script>
+<script defer src="js/pipeline.js"></script>
 <script defer src="js/pull.js"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>

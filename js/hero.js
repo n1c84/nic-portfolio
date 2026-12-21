@@ -1,6 +1,6 @@
 // Nic Whitby — one-stage hero
 // Cycles the work behind the AI pitch in a random order on every load.
-// The stage stays dark; the accent, liquid and nav take the colour of the
+// The stage stays dark; the accent, glow and nav take the colour of the
 // project on show, lifted until it glows on near-black.
 // Only the project on show and the next one are displayed, so the browser
 // fetches two images on arrival and each further one shortly before it shows.
@@ -66,9 +66,6 @@
     const root = document.documentElement.style;
     root.setProperty("--nav-accent", accent);
     root.setProperty("--nav-accent-ink", inkOn(accent));
-    hero.dispatchEvent(new CustomEvent("herotheme", {
-      detail: { bg: slide.dataset.bg, accent: slide.dataset.accent, buildAccent: accent, tone: "dark" },
-    }));
   }
 
   // Relative luminance of a hex colour, 0 (black) to 1 (white).
