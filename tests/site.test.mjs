@@ -386,6 +386,18 @@ await test("opened project headings sit on one line on tablets and desktops, and
   }
 });
 
+await test("Ravens Perch shows the raven logo first and larger, then the coffee beans", async () => {
+  for (const width of [390, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    await page.click("#project-ravens-perch .fold__bar");
+    await page.waitForTimeout(300);
+    const imgs = await page.$$eval("#project-ravens-perch .poster__work img", (is) => is.map((i) => ({ src: i.getAttribute("src"), w: i.offsetWidth })));
+    assert(/ravens-perch-2/.test(imgs[0].src) && /ravens-perch-1/.test(imgs[1].src), `order at ${width}px is ${imgs.map((i) => i.src).join(", ")}`);
+    if (width > 900) assert(imgs[0].w > imgs[1].w, `logo is ${imgs[0].w}px wide, beans ${imgs[1].w}px`);
+    await ctx.close();
+  }
+});
+
 await test("opening a second project closes the first", async () => {
   const { page, ctx } = await open({ reducedMotion: "reduce" });
   await page.click("#project-roberts .fold__bar");

@@ -574,6 +574,10 @@ section {
 .poster:nth-of-type(even) .poster__work {
   grid-template-columns: 1fr 1.4fr;
 }
+/* The raven logo leads here, so the wider column comes first */
+@media (min-width: 901px) {
+  #project-ravens-perch .poster__work { grid-template-columns: 1.4fr 1fr; }
+}
 .poster__work--single,
 .poster:nth-of-type(even) .poster__work--single {
   grid-template-columns: 1fr;
