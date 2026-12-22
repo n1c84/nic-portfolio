@@ -386,14 +386,26 @@ await test("opened project headings sit on one line on tablets and desktops, and
   }
 });
 
-await test("Ravens Perch shows the raven logo first and larger, then the coffee beans", async () => {
-  for (const width of [390, 1440]) {
+await test("Ravens Perch shows the raven logo, then the homepage, then the coffee beans", async () => {
+  for (const width of [390, 1024, 1440]) {
     const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     await page.click("#project-ravens-perch .fold__bar");
     await page.waitForTimeout(300);
-    const imgs = await page.$$eval("#project-ravens-perch .poster__work img", (is) => is.map((i) => ({ src: i.getAttribute("src"), w: i.offsetWidth })));
-    assert(/ravens-perch-2/.test(imgs[0].src) && /ravens-perch-1/.test(imgs[1].src), `order at ${width}px is ${imgs.map((i) => i.src).join(", ")}`);
-    if (width > 900) assert(imgs[0].w > imgs[1].w, `logo is ${imgs[0].w}px wide, beans ${imgs[1].w}px`);
+    const [logo, site, beans, ...rest] = await page.$$eval("#project-ravens-perch .poster__work img", async (is) => {
+      await Promise.all(is.map((i) => { i.loading = "eager"; return i.decode(); }));
+      return is.map((i) => {
+        const b = i.getBoundingClientRect();
+        return { src: i.getAttribute("src"), top: b.top, bottom: b.bottom, left: b.left, right: b.right, ratio: b.width / b.height, natural: i.naturalWidth / i.naturalHeight };
+      });
+    });
+    assert(rest.length === 0 && /perch-2/.test(logo.src) && /perch-3/.test(site.src) && /perch-1/.test(beans.src), `wrong images or order at ${width}px`);
+    assert(Math.abs(site.ratio - site.natural) < 0.02, `homepage is cropped at ${width}px (${site.ratio.toFixed(2)} against ${site.natural.toFixed(2)})`);
+    if (width > 900) {
+      assert(site.left > logo.right && beans.top > logo.bottom && Math.abs(beans.left - logo.left) < 1, `homepage should sit beside the stacked logo and beans at ${width}px`);
+      assert(Math.abs(site.top - logo.top) < 1.5 && Math.abs(site.bottom - beans.bottom) < 1.5, `edges do not line up at ${width}px`);
+    } else {
+      assert(site.top > logo.bottom && beans.top > site.bottom, "images should stack in order on a phone");
+    }
     await ctx.close();
   }
 });

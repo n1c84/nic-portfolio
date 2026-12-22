@@ -574,10 +574,6 @@ section {
 .poster:nth-of-type(even) .poster__work {
   grid-template-columns: 1fr 1.4fr;
 }
-/* The raven logo leads here, so the wider column comes first */
-@media (min-width: 901px) {
-  #project-ravens-perch .poster__work { grid-template-columns: 1.4fr 1fr; }
-}
 .poster__work--single,
 .poster:nth-of-type(even) .poster__work--single {
   grid-template-columns: 1fr;
@@ -605,6 +601,15 @@ section {
 .poster__work img.is-cover {
   object-fit: cover;
   padding: 0;
+}
+/* Ravens Perch: logo, then the homepage shown whole, then the beans. On wide
+   screens the homepage fills the right, with the logo and beans stacked beside it. */
+#project-ravens-perch .poster__work picture:nth-child(2) img { aspect-ratio: 1800 / 1527; }
+@media (min-width: 901px) {
+  #project-ravens-perch .poster__work { grid-template-rows: 1fr 1fr; }
+  #project-ravens-perch .poster__work img { min-height: 0; }
+  #project-ravens-perch .poster__work picture:not(:nth-child(2)) img { aspect-ratio: auto; height: 0; min-height: 100%; }
+  #project-ravens-perch .poster__work picture:nth-child(2) img { grid-column: 2; grid-row: 1 / span 2; height: auto; }
 }
 
 .poster__foot {
