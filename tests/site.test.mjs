@@ -362,6 +362,54 @@ await test("clicking a project strip opens it", async () => {
   await ctx.close();
 });
 
+await test("opened project headings sit on one line on tablets and desktops, and stay large on phones", async () => {
+  for (const width of [320, 390, 601, 768, 1024, 1440, 1920]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    await page.evaluate(() => document.fonts.ready);
+    const names = await page.$$eval(".poster__name", (hs) => hs.map((h) => {
+      const range = document.createRange();
+      range.selectNodeContents(h);
+      return {
+        text: h.textContent,
+        size: parseFloat(getComputedStyle(h).fontSize),
+        lines: Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight)),
+        spill: range.getBoundingClientRect().right - h.parentElement.getBoundingClientRect().right,
+      };
+    }));
+    assert(names.length === 7, `expected 7 headings, found ${names.length}`);
+    for (const n of names) {
+      if (width <= 600) assert(n.size === 48 && n.lines > 1, `"${n.text}" is ${n.size}px on ${n.lines} line(s) at ${width}px, not the large stacked heading`);
+      else assert(n.lines === 1, `"${n.text}" takes ${n.lines} lines at ${width}px`);
+      assert(n.spill <= 0, `"${n.text}" runs ${Math.round(n.spill)}px past the edge at ${width}px`);
+    }
+    await ctx.close();
+  }
+});
+
+await test("Ravens Perch shows the raven logo, then the homepage, then the coffee beans", async () => {
+  for (const width of [390, 1024, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    await page.click("#project-ravens-perch .fold__bar");
+    await page.waitForTimeout(300);
+    const [logo, site, beans, ...rest] = await page.$$eval("#project-ravens-perch .poster__work img", async (is) => {
+      await Promise.all(is.map((i) => { i.loading = "eager"; return i.decode(); }));
+      return is.map((i) => {
+        const b = i.getBoundingClientRect();
+        return { src: i.getAttribute("src"), top: b.top, bottom: b.bottom, left: b.left, right: b.right, ratio: b.width / b.height, natural: i.naturalWidth / i.naturalHeight };
+      });
+    });
+    assert(rest.length === 0 && /perch-2/.test(logo.src) && /perch-3/.test(site.src) && /perch-1/.test(beans.src), `wrong images or order at ${width}px`);
+    assert(Math.abs(site.ratio - site.natural) < 0.02, `homepage is cropped at ${width}px (${site.ratio.toFixed(2)} against ${site.natural.toFixed(2)})`);
+    if (width > 900) {
+      assert(site.left > logo.right && beans.top > logo.bottom && Math.abs(beans.left - logo.left) < 1, `homepage should sit beside the stacked logo and beans at ${width}px`);
+      assert(Math.abs(site.top - logo.top) < 1.5 && Math.abs(site.bottom - beans.bottom) < 1.5, `edges do not line up at ${width}px`);
+    } else {
+      assert(site.top > logo.bottom && beans.top > site.bottom, "images should stack in order on a phone");
+    }
+    await ctx.close();
+  }
+});
+
 await test("opening a second project closes the first", async () => {
   const { page, ctx } = await open({ reducedMotion: "reduce" });
   await page.click("#project-roberts .fold__bar");
