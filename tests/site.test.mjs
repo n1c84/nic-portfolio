@@ -410,6 +410,83 @@ await test("Ravens Perch shows the raven logo, then the homepage, then the coffe
   }
 });
 
+// How much of each project image shows: 0 is fully masked, 1 is fully drawn.
+const shown = (page, id) => page.$$eval(`#${id} .poster__work img`, (is) => is.map((i) => {
+  const cs = getComputedStyle(i);
+  if (cs.opacity === "0") return 0;
+  if (cs.clipPath === "none") return 1;
+  const box = i.getBoundingClientRect();
+  const m = cs.clipPath.match(/inset\((.*)\)/)[1].match(/calc\([^)]*\)|\S+/g);
+  const bottom = m[2] ?? m[0];
+  const pct = +(bottom.match(/(-?[\d.]+)%/)?.[1] ?? 0), px = +(bottom.match(/([+-]?\s*[\d.]+)px/)?.[1].replace(/\s/g, "") ?? 0);
+  return Math.max(0, Math.min(1, 1 - pct / 100 - px / box.height));
+}));
+const scrollTo = (page, sel, gap) => page.evaluate(([sel, gap]) => {
+  const y = document.querySelector(sel).getBoundingClientRect().top + scrollY - gap;
+  window.lenis ? window.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
+}, [sel, gap]);
+
+await test("project images are revealed when the project opens, every time it opens", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx, errors } = await open({ viewport });
+    await scrollTo(page, "#project-paypal", 200);
+    await page.waitForTimeout(2500); // long enough for anything tied to the closed strip to finish
+    for (const time of ["first", "second"]) {
+      await page.click("#project-paypal .fold__bar");
+      const start = (await shown(page, "project-paypal"))[0];
+      assert(start < 0.1, `${viewport.width}px, ${time} opening: image was already ${Math.round(start * 100)}% shown`);
+      await page.waitForTimeout(2400);
+      const end = (await shown(page, "project-paypal"))[0];
+      assert(end === 1, `${viewport.width}px, ${time} opening: image stopped at ${Math.round(end * 100)}%`);
+      await page.click("#project-paypal .fold__bar");
+      await page.waitForTimeout(1300);
+    }
+    assert(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+});
+
+await test("side-by-side project images stay level while the page moves", async () => {
+  const { page, ctx } = await open();
+  await scrollTo(page, "#project-ravens-perch", 200);
+  await page.click("#project-ravens-perch .fold__bar");
+  await page.waitForTimeout(2400);
+  for (const gap of [600, 100, -200]) {
+    await scrollTo(page, "#project-ravens-perch .poster__work", gap);
+    await page.waitForTimeout(200);
+    const [logo, site] = await page.$$eval("#project-ravens-perch .poster__work img", (is) => is.map((i) => i.getBoundingClientRect().top));
+    assert(Math.abs(logo - site) < 1.5, `tops are ${Math.round(Math.abs(logo - site))}px apart`);
+  }
+  await ctx.close();
+});
+
+await test("phone: images further down wait until they are scrolled to", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  await scrollTo(page, "#project-ravens-perch", 200);
+  await page.click("#project-ravens-perch .fold__bar");
+  await page.waitForTimeout(2400);
+  const before = await shown(page, "project-ravens-perch");
+  assert(before[0] === 1 && before[2] < 0.1, `on opening, images show ${before}`);
+  await scrollTo(page, "#project-ravens-perch .poster__foot", 700);
+  await page.waitForTimeout(2400);
+  const after = await shown(page, "project-ravens-perch");
+  assert(after.every((v) => v === 1), `after scrolling, images show ${after}`);
+  await ctx.close();
+});
+
+await test("project images are simply there under reduced motion, and on a direct link", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.click("#project-paypal .fold__bar");
+  assert((await shown(page, "project-paypal")).every((v) => v === 1), "images are masked under reduced motion");
+  await ctx.close();
+  const direct = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await direct.goto(URL_ + "#project-paypal", { waitUntil: "load" });
+  await scrollTo(direct, "#project-paypal", 0);
+  await direct.waitForTimeout(2600);
+  assert((await shown(direct, "project-paypal")).every((v) => v === 1), "images stay masked on a direct link");
+  await direct.close();
+});
+
 await test("opening a second project closes the first", async () => {
   const { page, ctx } = await open({ reducedMotion: "reduce" });
   await page.click("#project-roberts .fold__bar");

@@ -45,6 +45,7 @@
     host.classList.toggle("is-open", open);
     host.classList.toggle("is-folded", !open);
     panel.inert = !open;
+    host.dispatchEvent(new CustomEvent("fold:toggle", { detail: { open } })); // js/plates.js
     refreshLater(panel);
   }
 
