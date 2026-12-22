@@ -460,6 +460,76 @@ await test("side-by-side project images stay level while the page moves", async 
   await ctx.close();
 });
 
+await test("project heading, text and number play when the project opens, every time it opens", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx, errors } = await open({ viewport });
+    const id = "#project-shine-dental";
+    const read = () => page.$eval(id, (p) => {
+      const op = (s) => +getComputedStyle(p.querySelector(s)).opacity;
+      const txt = p.querySelector(".poster__statTxt");
+      return { name: op(".poster__name"), meta: op(".poster__meta"), stat: op(".poster__stat"), foot: op(".poster__foot > div"), num: parseInt(p.querySelector(".poster__statNum").textContent, 10), x: Math.round(txt.getBoundingClientRect().left) };
+    });
+    await scrollTo(page, id, 200);
+    await page.waitForTimeout(2500);
+    for (const time of ["first", "second"]) {
+      const at = `${viewport.width}px, ${time} opening`;
+      await page.click(`${id} .fold__bar`);
+      const a = await read();
+      for (const k of ["name", "meta", "stat", "foot"]) assert(a[k] < 0.3, `${at}: ${k} was already showing (${a[k]})`);
+      assert(a.num < 5, `${at}: number had already counted to ${a.num}`);
+      await page.waitForTimeout(2600);
+      const b = await read();
+      for (const k of ["name", "meta", "stat"]) assert(b[k] === 1, `${at}: ${k} stopped at ${b[k]}`);
+      assert(b.num === 25, `${at}: number stopped at ${b.num}`);
+      assert(a.x === b.x, `${at}: counting pushed the text beside it from ${a.x} to ${b.x}px`);
+      if (viewport.width < 900) assert(b.foot === 0, `${at}: details at the foot did not wait to be scrolled to`);
+      await scrollTo(page, `${id} .poster__foot`, 400);
+      await page.waitForTimeout(1200);
+      assert((await read()).foot === 1, `${at}: details at the foot never appeared`);
+      await scrollTo(page, id, 100);
+      await page.click(`${id} .fold__bar`);
+      await page.waitForTimeout(1300);
+    }
+    assert(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+});
+
+await test("project heading, text and number are simply there under reduced motion", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.click("#project-shine-dental .fold__bar");
+  const r = await page.$eval("#project-shine-dental", (p) => ({ num: p.querySelector(".poster__statNum").textContent, ops: [".poster__name", ".poster__stat", ".poster__foot > div"].map((s) => getComputedStyle(p.querySelector(s)).opacity) }));
+  assert(r.num === "+25%" && r.ops.every((o) => o === "1"), JSON.stringify(r));
+  await ctx.close();
+});
+
+await test("About numbers count up when About is opened and they are in view", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx, errors } = await open({ viewport });
+    const read = () => page.$$eval("#about [data-count]", (ns) => ns.map((n) => n.textContent).join());
+    await scrollTo(page, "#about", 200);
+    await page.waitForTimeout(2300);
+    for (const time of ["first", "second"]) {
+      const at = `${viewport.width}px, ${time} opening`;
+      await page.click("#about .fold__bar");
+      assert(await read() === "0+,0%,0%", `${at}: numbers started at ${await read()}`);
+      await page.waitForTimeout(1500); // the opening scroll finishes first
+      await scrollTo(page, "#about .about__stats", 400);
+      await page.waitForTimeout(2300);
+      assert(await read() === "20+,60%,40%", `${at}: numbers stopped at ${await read()}`);
+      await scrollTo(page, "#about", 120);
+      await page.click("#about .fold__bar");
+      await page.waitForTimeout(1000);
+    }
+    assert(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.click("#about .fold__bar");
+  assert(await page.$$eval("#about [data-count]", (ns) => ns.map((n) => n.textContent).join()) === "20+,60%,40%", "numbers are not final under reduced motion");
+  await ctx.close();
+});
+
 await test("phone: images further down wait until they are scrolled to", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   await scrollTo(page, "#project-ravens-perch", 200);

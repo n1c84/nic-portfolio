@@ -130,72 +130,102 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* ---------- Work posters: entrance (images are in js/plates.js) ---------- */
-  // Three entrance vocabularies, assigned so consecutive posters never share
-  // one — a mirrored direction alone read as the same event seven times.
-  // Every start state is applied by GSAP, so with no JS the posters render
-  // in place; the whole block is skipped under reduced motion.
-  const posterEntrances = [
-    // Wipe: the name is unmasked from its leading edge.
-    {
-      name: { clipPath: "inset(0 100% 0 0)", duration: 1, ease: "power4.out" },
-    },
-    // Focus pull: the name resolves out of blur.
-    {
-      name: { opacity: 0, filter: "blur(18px)", scale: 1.04, duration: 0.95, ease: "power3.out" },
-    },
-    // Rise: the name lifts and settles.
-    {
-      name: { opacity: 0, y: 64, duration: 0.9, ease: "power4.out" },
-    },
+  // Plays each time a project is opened (js/fold.js says when), because a
+  // closed strip hides all of it. Three headings, assigned so consecutive
+  // posters never share one. Every start state is applied by GSAP, so with no
+  // JS the posters render in place; skipped under reduced motion.
+  const nameEntrances = [
+    // Wipe: unmasked from its leading edge. The mask is taller than the line so
+    // tails and italics are never cut.
+    [
+      { clipPath: "inset(-20% 100% -25% 0%)" },
+      { clipPath: "inset(-20% -5% -25% 0%)", duration: 1, ease: "power3.inOut", clearProps: "clipPath" },
+    ],
+    // Focus pull: resolves out of blur.
+    [
+      { opacity: 0, filter: "blur(18px)", scale: 1.04, transformOrigin: "0% 50%" },
+      { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.95, ease: "power3.out", clearProps: "filter,scale" },
+    ],
+    // Rise: lifts and settles.
+    [
+      { opacity: 0, y: 64 },
+      { opacity: 1, y: 0, duration: 0.9, ease: "power4.out" },
+    ],
   ];
 
   if (!reduceMotion) {
     gsap.utils.toArray(".poster").forEach((poster, i) => {
-      const shape = posterEntrances[i % posterEntrances.length];
-      const footCols = poster.querySelectorAll(".poster__foot > div");
+      const [from, to] = nameEntrances[i % nameEntrances.length];
+      const num = poster.querySelector(".poster__statNum[data-count]");
+      const foot = poster.querySelector(".poster__foot");
 
-      gsap
-        .timeline({
-          scrollTrigger: { trigger: poster, start: "top 72%" },
-          defaults: { ease: "power3.out" },
-        })
-        .from(poster.querySelector(".poster__name"), {
-          ...shape.name,
-          // Clear so no inline blur or clip-path is left sitting on the element
-          clearProps: "filter,clipPath,scale",
-        })
-        .from(poster.querySelector(".poster__meta"), { opacity: 0, y: 18, duration: 0.5 }, "-=0.5")
-        .from(poster.querySelector(".poster__stat"), { opacity: 0, y: 24, duration: 0.65 }, "-=0.35")
-        .from(footCols, { opacity: 0, y: 22, stagger: 0.09, duration: 0.55 }, "-=0.5");
+      const intro = gsap
+        .timeline({ paused: true, defaults: { ease: "power3.out" } })
+        .fromTo(poster.querySelector(".poster__name"), { ...from }, { ...to }, 0.15)
+        .fromTo(poster.querySelector(".poster__meta"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6 }, 0.4)
+        .fromTo(poster.querySelector(".poster__stat"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7 }, 0.5);
+
+      if (num) {
+        const { count, prefix = "", suffix = "" } = num.dataset;
+        const n = { val: 0 };
+        const write = () => { num.textContent = prefix + Math.round(n.val) + suffix; };
+        intro.fromTo(n, { val: 0 }, { val: +count, duration: 1.5, ease: "power2.out", onUpdate: write }, 0.55);
+      }
+
+      // The details at the foot wait until they are scrolled to.
+      const outro = foot && gsap
+        .timeline({ paused: true })
+        .fromTo(foot.children, { opacity: 0, y: 22 }, { opacity: 1, y: 0, stagger: 0.09, duration: 0.6, ease: "power3.out" });
+      const seen = foot && new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        outro.play();
+      }, { rootMargin: "0px 0px -8% 0px" });
+
+      function play() {
+        if (num) {
+          // Hold the finished number's width, so counting never nudges the text beside it
+          num.style.minWidth = "";
+          num.textContent = (num.dataset.prefix || "") + num.dataset.count + (num.dataset.suffix || "");
+          num.style.minWidth = `${Math.ceil(num.getBoundingClientRect().width)}px`;
+          num.textContent = (num.dataset.prefix || "") + 0 + (num.dataset.suffix || "");
+        }
+        intro.restart();
+        if (foot) {
+          outro.pause(0);
+          seen.observe(foot);
+        }
+      }
+
+      poster.addEventListener("fold:toggle", (e) => {
+        if (e.detail.open) play();
+        else if (seen) seen.disconnect();
+      });
+      if (poster.classList.contains("is-open")) play(); // arrived on a direct link
     });
   }
 
-  /* ---------- Stat counters ---------- */
-  gsap.utils.toArray("[data-count]").forEach((el) => {
-    const target = parseFloat(el.dataset.count);
-    const prefix = el.dataset.prefix || "";
-    const suffix = el.dataset.suffix || "";
-
-    if (reduceMotion) {
-      el.textContent = prefix + target + suffix;
-      return;
-    }
-
-    const counter = { val: 0 };
-    ScrollTrigger.create({
-      trigger: el,
-      start: "top 90%",
-      once: true,
-      onEnter: () => {
-        gsap.to(counter, {
-          val: target,
-          duration: 1.6,
-          ease: "power2.out",
-          onUpdate: () => {
-            el.textContent = prefix + Math.round(counter.val) + suffix;
-          },
-        });
-      },
+  /* ---------- About numbers ---------- */
+  // Count up each time About is opened, once they are in view. The HTML holds
+  // the finished numbers, so without JS or motion they simply show.
+  const about = document.getElementById("about");
+  if (about && !reduceMotion) {
+    const counters = [...about.querySelectorAll("[data-count]")].map((el) => {
+      const { count, prefix = "", suffix = "" } = el.dataset;
+      const n = { val: 0 };
+      const write = () => { el.textContent = prefix + Math.round(n.val) + suffix; };
+      const tween = gsap.fromTo(n, { val: 0 }, { val: +count, duration: 1.6, ease: "power2.out", paused: true, onUpdate: write });
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        tween.restart();
+      }, { rootMargin: "0px 0px -10% 0px" });
+      return {
+        arm() { tween.pause(0); n.val = 0; write(); seen.observe(el); },
+        rest() { seen.disconnect(); },
+      };
     });
-  });
+    about.addEventListener("fold:toggle", (e) => counters.forEach((c) => (e.detail.open ? c.arm() : c.rest())));
+    if (about.classList.contains("is-open")) counters.forEach((c) => c.arm()); // arrived on a direct link
+  }
 });
