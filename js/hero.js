@@ -152,6 +152,56 @@
     }
   }
 
+  /* ---------- Phones and tablets: keep the artwork clear of the menu ----------
+     data-art on each slide is where the artwork sits inside its picture
+     (left, top, right, bottom, as fractions). Each picture is sized and placed
+     so that box starts under the menu; a logo also ends above the caption. */
+  const pill = document.querySelector(".site-nav__pill");
+  const work = hero.querySelector(".hero__work");
+  const small = window.matchMedia("(max-width: 1000px)");
+  function placeArt() {
+    if (!small.matches || !pill || !work) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const W = stage.clientWidth;
+    const top = 1.5 * rem + pill.offsetHeight + 0.9 * rem; // the menu's resting place, plus a gap
+    const caption = work.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    // Space left above the caption for the glow: a fifth of the room, more on tall screens
+    const room = Math.max(75, caption - top);
+    const end = top + room * 0.8 - Math.max(0, room - 220) * 0.4;
+    const band = end - top;
+    const fade = 56;
+    stage.style.setProperty("--art-end", `${end}px`);
+    stage.style.setProperty("--art-fade", `${fade}px`);
+    slides.forEach((slide) => {
+      const img = slide.querySelector("img");
+      const [x0, y0, x1, y1] = slide.dataset.art.split(" ").map(Number);
+      const ratio = img.getAttribute("width") / img.getAttribute("height");
+      const full = W / ratio; // height at which the picture spans the screen
+      const logo = slide.dataset.kind === "logo";
+      const h = logo
+        ? Math.min(band / (y1 - y0), Math.max(full, window.innerHeight / 2), (W * 0.8) / ((x1 - x0) * ratio))
+        : Math.max(full, (band + fade) / (1 - y0)); // photos run on under the caption fade
+      const w = h * ratio;
+      const spare = logo ? (band - (y1 - y0) * h) / 2 : 0;
+      let x = W / 2 - ((x0 + x1) / 2) * w;
+      if (!logo) x = Math.min(0, Math.max(W - w, x));
+      const set = (k, v) => img.style.setProperty(k, `${v.toFixed(1)}px`);
+      set("--art-w", w);
+      set("--art-h", h);
+      set("--art-x", x);
+      set("--art-y", top + spare - y0 * h);
+      // The slow zoom grows away from the menu, never up into it
+      img.style.setProperty("--art-origin", `${((x0 + x1) / 2) * 100}% ${y0 * 100}%`);
+      slide.style.setProperty("--art-bg", slide.dataset.bg);
+    });
+  }
+  placeArt();
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(placeArt);
+    [hero.querySelector(".hero__screen"), hero.querySelector(".hero__first"), hero.querySelector(".hero__copy"), work, pill].forEach((el) => el && ro.observe(el));
+  }
+  window.addEventListener("resize", placeArt);
+
   /* ---------- Controls ---------- */
   buttons.forEach((b, k) => b.addEventListener("click", () => show(k)));
 

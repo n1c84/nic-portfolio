@@ -167,6 +167,35 @@ await test("phone: work on top, headline and CTA within the first screen", async
   await ctx.close();
 });
 
+await test("phones and tablets: the menu never covers the artwork, and logos end above the caption", async () => {
+  const sizes = [[320, 568], [375, 553], [390, 664], [402, 720], [420, 760], [430, 932], [768, 1024]];
+  const bad = (await Promise.all(sizes.map(async ([width, height]) => {
+    const { page, ctx } = await open({ viewport: { width, height } });
+    const found = [];
+    for (let i = 0; i < 7; i++) {
+      await page.locator(".hero-rail button").nth(i).click();
+      await page.waitForTimeout(80); // the slow zoom is at its largest here
+      const r = await page.evaluate(() => {
+        const box = (s) => document.querySelector(s).getBoundingClientRect();
+        const slide = document.querySelector(".hero-slide.is-active"), img = slide.querySelector("img");
+        const b = img.getBoundingClientRect(), s = getComputedStyle(img);
+        const [x0, y0, x1, y1] = (slide.dataset.art || "0 0 1 1").split(" ").map(Number);
+        return { label: slide.dataset.label, logo: slide.dataset.kind === "logo", fit: s.objectFit, art: b.top + y0 * b.height, end: b.top + y1 * b.height,
+          left: b.left + x0 * b.width, right: b.left + x1 * b.width, height: (y1 - y0) * b.height, picRight: b.right, picLeft: b.left,
+          menu: box(".site-nav__pill").bottom, caption: box(".hero__work").top, W: innerWidth };
+      });
+      const at = `${r.label} at ${width}x${height}`;
+      if (r.art < r.menu + 4) found.push(`${at}: artwork starts ${Math.round(r.menu - r.art)}px behind the menu`);
+      if (r.logo && (r.end > r.caption || r.left < 0 || r.right > r.W)) found.push(`${at}: logo is cut off`);
+      if (r.logo && r.height < 40) found.push(`${at}: logo is only ${Math.round(r.height)}px tall`);
+      if (!r.logo && (r.picLeft > 0.5 || r.picRight < r.W - 0.5)) found.push(`${at}: photo leaves a gap at the side`);
+    }
+    await ctx.close();
+    return found;
+  }))).flat();
+  assert(bad.length === 0, bad.join("; "));
+});
+
 await test("phone: a swipe changes the project", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
