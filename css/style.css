@@ -524,16 +524,14 @@ section {
 .poster__name {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(3rem, 9.5vw, 7.5rem);
+  font-size: clamp(1.75rem, 9.5vw, 7.5rem); /* keeps the longest name on one line, down to 320px */
   line-height: 0.92;
   letter-spacing: -0.035em;
   text-wrap: balance;
-  max-width: 14ch;
 }
 .poster__name em {
   font-style: italic;
   color: var(--pop);
-  display: block;
 }
 
 .poster__stat {

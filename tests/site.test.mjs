@@ -362,6 +362,28 @@ await test("clicking a project strip opens it", async () => {
   await ctx.close();
 });
 
+await test("opened project headings sit on one line, from small phones to wide screens", async () => {
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    await page.evaluate(() => document.fonts.ready);
+    const names = await page.$$eval(".poster__name", (hs) => hs.map((h) => {
+      const range = document.createRange();
+      range.selectNodeContents(h);
+      return {
+        text: h.textContent,
+        lines: Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight)),
+        spill: range.getBoundingClientRect().right - h.parentElement.getBoundingClientRect().right,
+      };
+    }));
+    assert(names.length === 7, `expected 7 headings, found ${names.length}`);
+    for (const n of names) {
+      assert(n.lines === 1, `"${n.text}" takes ${n.lines} lines at ${width}px`);
+      assert(n.spill <= 0, `"${n.text}" runs ${Math.round(n.spill)}px past the edge at ${width}px`);
+    }
+    await ctx.close();
+  }
+});
+
 await test("opening a second project closes the first", async () => {
   const { page, ctx } = await open({ reducedMotion: "reduce" });
   await page.click("#project-roberts .fold__bar");
