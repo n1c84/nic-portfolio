@@ -503,6 +503,33 @@ await test("project heading, text and number are simply there under reduced moti
   await ctx.close();
 });
 
+await test("About numbers count up when About is opened and they are in view", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx, errors } = await open({ viewport });
+    const read = () => page.$$eval("#about [data-count]", (ns) => ns.map((n) => n.textContent).join());
+    await scrollTo(page, "#about", 200);
+    await page.waitForTimeout(2300);
+    for (const time of ["first", "second"]) {
+      const at = `${viewport.width}px, ${time} opening`;
+      await page.click("#about .fold__bar");
+      assert(await read() === "0+,0%,0%", `${at}: numbers started at ${await read()}`);
+      await page.waitForTimeout(1500); // the opening scroll finishes first
+      await scrollTo(page, "#about .about__stats", 400);
+      await page.waitForTimeout(2300);
+      assert(await read() === "20+,60%,40%", `${at}: numbers stopped at ${await read()}`);
+      await scrollTo(page, "#about", 120);
+      await page.click("#about .fold__bar");
+      await page.waitForTimeout(1000);
+    }
+    assert(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  await page.click("#about .fold__bar");
+  assert(await page.$$eval("#about [data-count]", (ns) => ns.map((n) => n.textContent).join()) === "20+,60%,40%", "numbers are not final under reduced motion");
+  await ctx.close();
+});
+
 await test("phone: images further down wait until they are scrolled to", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   await scrollTo(page, "#project-ravens-perch", 200);

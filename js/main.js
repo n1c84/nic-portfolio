@@ -205,34 +205,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* ---------- Stat counters ---------- */
-  // The ones inside projects count up as their project opens, above.
-  gsap.utils.toArray("[data-count]").forEach((el) => {
-    if (el.closest(".poster")) return;
-    const target = parseFloat(el.dataset.count);
-    const prefix = el.dataset.prefix || "";
-    const suffix = el.dataset.suffix || "";
-
-    if (reduceMotion) {
-      el.textContent = prefix + target + suffix;
-      return;
-    }
-
-    const counter = { val: 0 };
-    ScrollTrigger.create({
-      trigger: el,
-      start: "top 90%",
-      once: true,
-      onEnter: () => {
-        gsap.to(counter, {
-          val: target,
-          duration: 1.6,
-          ease: "power2.out",
-          onUpdate: () => {
-            el.textContent = prefix + Math.round(counter.val) + suffix;
-          },
-        });
-      },
+  /* ---------- About numbers ---------- */
+  // Count up each time About is opened, once they are in view. The HTML holds
+  // the finished numbers, so without JS or motion they simply show.
+  const about = document.getElementById("about");
+  if (about && !reduceMotion) {
+    const counters = [...about.querySelectorAll("[data-count]")].map((el) => {
+      const { count, prefix = "", suffix = "" } = el.dataset;
+      const n = { val: 0 };
+      const write = () => { el.textContent = prefix + Math.round(n.val) + suffix; };
+      const tween = gsap.fromTo(n, { val: 0 }, { val: +count, duration: 1.6, ease: "power2.out", paused: true, onUpdate: write });
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        tween.restart();
+      }, { rootMargin: "0px 0px -10% 0px" });
+      return {
+        arm() { tween.pause(0); n.val = 0; write(); seen.observe(el); },
+        rest() { seen.disconnect(); },
+      };
     });
-  });
+    about.addEventListener("fold:toggle", (e) => counters.forEach((c) => (e.detail.open ? c.arm() : c.rest())));
+    if (about.classList.contains("is-open")) counters.forEach((c) => c.arm()); // arrived on a direct link
+  }
 });
