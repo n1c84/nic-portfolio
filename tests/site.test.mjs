@@ -123,6 +123,38 @@ await test("caption names the project on show and links to it", async () => {
   await ctx.close();
 });
 
+await test("View project goes to the project on show and opens it at the top of the screen", async () => {
+  const check = async (viewport, i) => {
+    const { page, ctx } = await open({ viewport });
+    // The hero shuffles on every load, so pick the project by name.
+    const label = await page.evaluate((i) => document.querySelector(`.hero-slide[href="#${document.querySelectorAll("#work .poster")[i].id}"]`).dataset.label, i);
+    await page.locator(`.hero-rail button[data-label="${label}"]`).click();
+    await page.waitForTimeout(600); // caption swaps over
+    const href = await page.$eval(".hero-slide.is-active", (s) => s.getAttribute("href"));
+    await page.locator(".hero__cap-link").click();
+    await page.waitForTimeout(2200); // scroll and unfold both finish
+    const r = await page.evaluate((href) => {
+      const host = document.querySelector(href);
+      const pill = document.querySelector(".site-nav__pill").getBoundingClientRect();
+      return { top: host.getBoundingClientRect().top, pill: pill.bottom, hash: location.hash, open: [...document.querySelectorAll(".poster.is-open")].map((p) => "#" + p.id).join() };
+    }, href);
+    await ctx.close();
+    // A few pixels of slack: ScrollTrigger re-measures as the scroll ends.
+    const max = viewport.width > 900 ? 12 : r.pill + 20; // narrow screens stop just below the menu
+    const at = `${viewport.width}px ${href}`;
+    if (r.open !== href) return `${at} opened ${r.open || "nothing"}`;
+    if (r.hash !== href) return `${at} left the address at ${r.hash || "no hash"}`;
+    if (r.top < -12 || r.top > max) return `${at} landed with its top at ${Math.round(r.top)}px`;
+  };
+  const wrong = [];
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (let i = 0; i < 7; i += 2) {
+      wrong.push(...await Promise.all([i, i + 1].filter((k) => k < 7).map((k) => check(viewport, k))));
+    }
+  }
+  assert(!wrong.some(Boolean), wrong.filter(Boolean).join("; "));
+});
+
 await test("phone: work on top, headline and CTA within the first screen", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   const r = await page.evaluate(() => {

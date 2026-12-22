@@ -155,6 +155,7 @@
   }
 
   /* ---------- Links straight to a project open it ---------- */
+  // Returns the opened section, or undefined if the link leads elsewhere.
   function openFromHash(hash) {
     if (!hash || hash.length < 2) return;
     let target;
@@ -163,10 +164,20 @@
     if (!host || !host.querySelector(":scope > .fold__bar")) return;
     if (host.classList.contains("poster")) openOnly(host);
     else setOpen(host, true);
+    return host;
   }
   document.addEventListener("click", (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (a) openFromHash(a.getAttribute("href"));
+    const hash = a && a.getAttribute("href");
+    const host = openFromHash(hash);
+    if (!host) return;
+    // The browser's own jump measures the page while the strip is still
+    // unfolding and lands in the wrong place, so scroll there ourselves.
+    e.preventDefault();
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    host.querySelector(":scope > .fold__bar").focus({ preventScroll: true });
+    scrollToTop(host);
   }, true);
   window.addEventListener("hashchange", () => openFromHash(location.hash));
   openFromHash(location.hash);
