@@ -36,10 +36,6 @@
 .btn--accent:hover::after {
   transform: translateX(4px);
 }
-.btn--ghost {
-  border: 1px solid var(--hero-line, var(--line-strong));
-  color: var(--hero-ink, var(--fg));
-}
 .btn--lg {
   min-height: 56px;
   padding: 1rem 1.8rem;
@@ -109,13 +105,9 @@
 .service:hover {
   padding-left: 1rem;
 }
-.service__num {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
+/* Line icons in place of numbers, drawn like the Audit ones */
+.icon { display: block; flex: none; color: var(--accent); }
+.service__icon { align-self: start; width: 2.75rem; height: 2.75rem; stroke-width: 1.2; }
 .service__name {
   margin: 0;
   font-size: clamp(1.6rem, 2.8vw, 2.5rem);
@@ -174,14 +166,7 @@
   gap: 0.85rem;
   line-height: 1.5;
 }
-.case__list li::before {
-  content: "";
-  flex: none;
-  width: 1.1rem;
-  height: 1px;
-  margin-top: 0.75em;
-  background: var(--accent);
-}
+.case__icon { width: 1.35rem; height: 1.35rem; margin-top: 0.12em; }
 
 /* The pack: a quote, an invoice and a price list, fanned out.
    Built in HTML so the type stays crisp at any size. */
@@ -415,14 +400,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1.5rem, 3vw, 2.5rem);
-  counter-reset: step;
 }
 .steps li {
   padding-top: 1.25rem;
   border-top: 1px solid var(--accent);
   line-height: 1.6;
   color: var(--fg-dim);
-  counter-increment: step;
 }
 .steps span {
   display: block;
@@ -431,15 +414,7 @@
   font-size: 1.6rem;
   color: var(--fg);
 }
-.steps span::before {
-  content: "0" counter(step) "  ";
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--accent);
-  vertical-align: middle;
-}
+.steps__icon { width: 2.25rem; height: 2.25rem; margin-bottom: 0.9rem; stroke-width: 1.3; }
 
 .build-cta {
   display: grid;
@@ -478,6 +453,7 @@
   .service {
     grid-template-columns: 3rem minmax(0, 1fr);
   }
+  .service__icon { width: 2.1rem; height: 2.1rem; stroke-width: 1.4; }
   .service__desc {
     grid-column: 2;
   }

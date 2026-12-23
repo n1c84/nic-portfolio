@@ -388,6 +388,28 @@ await test("Build section features the brand pack generator", async () => {
   await ctx.close();
 });
 
+await test("Build uses its own icon for every point, not numbers", async () => {
+  for (const width of [320, 390, 768, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    const r = await page.evaluate(() => {
+      const items = [...document.querySelectorAll("#build .service, #build .steps li, #build .case__list li")];
+      return { n: items.length, art: new Set(items.map((i) => i.querySelector("svg")?.innerHTML)).size,
+        small: items.filter((i) => !(i.querySelector("svg")?.getBoundingClientRect().width >= 20)).length,
+        numbers: items.filter((i) => /^\s*0\d/.test(i.textContent) || /\d/.test(getComputedStyle(i.querySelector("span") || i, "::before").content)).length };
+    });
+    assert(r.n === 9 && r.art === 9, `${width}px: ${r.art} different icons for ${r.n} points`);
+    assert(r.small === 0 && r.numbers === 0, `${width}px: ${r.small} icons too small, ${r.numbers} points still numbered`);
+    await ctx.close();
+  }
+});
+
+await test("the hero has one button, with no See how it works", async () => {
+  const { page, ctx } = await open();
+  assert(await page.locator(".hero__actions a").count() === 1, "hero should have a single button");
+  assert(!/see how it works/i.test(await page.textContent("body")), "See how it works is still on the page");
+  await ctx.close();
+});
+
 await test("accent takes the colour of the project on show", async () => {
   const { page, ctx } = await open();
   const accent = () => page.$eval(".hero", (h) => getComputedStyle(h).getPropertyValue("--hero-accent").trim());
@@ -760,6 +782,14 @@ await test("Get in touch has no CV request link", async () => {
   const { page, ctx } = await open();
   assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");
   assert(await page.locator('#contact a[href="mailto:nic.designer@icloud.com"]').count() === 1, "email link is missing");
+  await ctx.close();
+});
+
+await test("the WhatsApp name opens a chat, with a finger-sized target", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const link = page.locator(".contact__handle a");
+  assert(await link.textContent() === "@n1c84" && await link.getAttribute("href") === "https://wa.me/n1c84", "@n1c84 does not link to WhatsApp");
+  assert((await link.boundingBox()).height >= 43.5, "WhatsApp link is too small to tap");
   await ctx.close();
 });
 
