@@ -56,11 +56,16 @@
 .audit__how { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.5rem, 2.6vw, 2.5rem); margin: clamp(3.5rem, 7vw, 6rem) 0 0; padding: 0; }
 .audit__how li { padding-top: 1.2rem; border-top: 1px solid var(--ink); }
 .audit__how h3 { margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 400; letter-spacing: -0.015em; line-height: 1.18; }
+/* Icons sit above the headings in four columns, and beside them on smaller screens */
+.audit__icon { display: block; width: 1.9rem; height: 1.9rem; margin: 0 0 0.8rem -0.12rem; }
 .audit__how p { margin: 0; line-height: 1.6; color: var(--ink-dim); }
 
 @media (max-width: 1000px) {
   .audit__show { grid-template-columns: minmax(0, 1fr); }
   .audit__how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audit__how li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; align-content: start; }
+  .audit__icon { width: 1.75rem; height: 1.75rem; margin: 0; }
+  .audit__how p { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   .audit__offer, .audit__how { grid-template-columns: minmax(0, 1fr); }
@@ -73,6 +78,8 @@
   .audit__key li { grid-template-columns: 1.7rem 5.9rem minmax(0, 1fr); gap: 0.6rem; }
 }
 @media (max-width: 370px) {
+  .audit__how h3 { font-size: 1.25rem; }
+  .audit__how li { column-gap: 0.6rem; }
   .week__day { grid-template-columns: 1.9rem minmax(0, 1fr); }
   .week__day b { font-size: 0.72rem; }
   .week__grid { padding-inline: 0.55rem; }

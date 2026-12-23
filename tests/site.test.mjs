@@ -147,6 +147,33 @@ await test("phone: the docked button stays away while Audit, with its own button
   await ctx.close();
 });
 
+await test("Ask about an audit opens an email with the subject and message filled in", async () => {
+  const { page, ctx } = await open();
+  const url = new URL(await page.getAttribute("#audit .btn--accent", "href"));
+  const read = (k) => decodeURIComponent(url.search.match(new RegExp(`[?&]${k}=([^&]*)`))?.[1] || "");
+  assert(url.pathname === "nic.designer@icloud.com", `email goes to ${url.pathname}`);
+  assert(read("subject") === "AI audit enquiry", `subject is "${read("subject")}"`);
+  assert(/^Hi Nic,\r\n\r\nI'd like to ask about an AI audit/.test(read("body")), `message is "${read("body")}"`);
+  assert(!url.search.includes("+"), "some mail apps show + instead of a space");
+  await ctx.close();
+});
+
+await test("each Audit step has its own icon before the heading, on one line with it on phones", async () => {
+  for (const width of [320, 390, 768, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    const steps = await page.$$eval(".audit__how li", (ls) => ls.map((l) => {
+      const svg = l.querySelector("svg"), i = svg?.getBoundingClientRect(), h = l.querySelector("h3").getBoundingClientRect();
+      return { name: l.querySelector("h3").textContent, art: svg?.innerHTML, w: i?.width, before: i && (i.right <= h.left || i.bottom <= h.top), level: i && Math.abs(i.top + i.height / 2 - h.top - h.height / 2) < 3 };
+    }));
+    assert(steps.length === 4 && new Set(steps.map((s) => s.art)).size === 4, `${width}px: steps do not have four different icons`);
+    for (const s of steps) {
+      assert(s.w >= 24 && s.w <= 34 && s.before, `${width}px: icon is not before "${s.name}"`);
+      if (width <= 390) assert(s.level, `${width}px: icon is not level with "${s.name}"`);
+    }
+    await ctx.close();
+  }
+});
+
 await test("Audit section fits phones without sideways scrolling", async () => {
   for (const width of [320, 390, 768]) {
     const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
