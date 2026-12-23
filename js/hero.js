@@ -239,16 +239,20 @@
   /* ---------- Phones: dock the CTA once the hero has scrolled away ---------- */
   const dockEl = document.querySelector(".cta-dock");
   const contact = document.querySelector("#contact");
-  let contactInView = false;
+  const audit = document.querySelector("#audit");
+  let contactInView = false, auditInView = false;
   function dock() {
     if (!dockEl) return;
-    const on = !onScreen && !contactInView;
+    const on = !onScreen && !contactInView && !auditInView; // Audit has its own button
     dockEl.classList.toggle("is-shown", on);
     dockEl.tabIndex = on ? 0 : -1;
     dockEl.setAttribute("aria-hidden", on ? "false" : "true");
   }
   if (contact && "IntersectionObserver" in window) {
     new IntersectionObserver((entries) => { contactInView = entries[0].isIntersecting; dock(); }).observe(contact);
+  }
+  if (audit && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => { auditInView = entries[0].isIntersecting; dock(); }, { rootMargin: "-80px 0px 0px" }).observe(audit);
   }
 
   /* ---------- Timer: one clock drives both the rail and the change ---------- */

@@ -1,0 +1,88 @@
+/* ============================================================
+   Audit: the page's gold field, edge to edge, with near-black type.
+   The example week is sorted by a line that sweeps across it.
+   ============================================================ */
+.audit { --ink: #111113; --ink-dim: #3a2f12; --rule: rgba(17, 17, 19, 0.28); padding: var(--section) 0; background: var(--accent); color: var(--ink); }
+.audit .eyebrow { margin: 0 0 1.5rem; color: var(--ink); }
+.audit__title { max-width: 12em; margin: 0; font-size: clamp(3.1rem, 9.2vw, 8.4rem); font-weight: 400; line-height: 0.94; letter-spacing: -0.04em; }
+.audit__title em { display: block; }
+
+.audit__show { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr); gap: clamp(2.25rem, 5vw, 5rem); align-items: center; margin-top: clamp(2.75rem, 5.5vw, 5rem); }
+.audit__lede { margin: 0; font-size: clamp(1.1rem, 1.5vw, 1.32rem); line-height: 1.55; }
+.audit__key { list-style: none; margin: clamp(1.6rem, 2.6vw, 2.4rem) 0 0; padding: 0; }
+.audit__key li { display: grid; grid-template-columns: 1.7rem 6.4rem minmax(0, 1fr); gap: 0.8rem; align-items: center; padding: 0.8rem 0; border-top: 1px solid var(--rule); }
+/* Each swatch is a small piece of the board, so the key matches the week */
+.audit__key li::before { content: ""; box-sizing: border-box; height: 1.35rem; border: 0.28rem solid #111113; border-radius: 6px; background: var(--accent); }
+.audit__key .is-wait::before { background: #111113; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.audit__key .is-leave::before { background: #45454c; }
+.audit__key b { white-space: nowrap; }
+.audit__key span { color: var(--ink-dim); }
+
+/* The week */
+.week { margin: 0; }
+.week__grid { position: relative; display: grid; gap: 0.55rem; padding: clamp(1rem, 2vw, 1.75rem); border-radius: 20px; background: #111113; color: #f3f1ec; overflow: hidden; box-shadow: 0 40px 70px -40px rgba(17, 17, 19, 0.85); }
+.week__day { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); align-items: center; }
+.week__day b { font-size: 0.82rem; font-weight: 500; color: #b3afa6; }
+.week__jobs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.4rem; }
+.job { grid-column: span var(--h); display: flex; align-items: center; min-height: clamp(46px, 4.7vw, 66px); padding: 0 clamp(0.45rem, 1vw, 0.95rem); border: 1px solid transparent; border-radius: 10px; font-size: clamp(0.8rem, 1.15vw, 1rem); font-weight: 500; white-space: nowrap; }
+.job--first { background: var(--accent); color: #111113; }
+.job--wait { border-color: rgba(201, 162, 75, 0.85); color: #e6cf98; }
+.job--leave { background: #1d1d21; color: #a19d95; }
+.week__scan { position: absolute; inset: 0 clamp(1rem, 2vw, 1.75rem) 0 calc(clamp(1rem, 2vw, 1.75rem) + 2.4rem); pointer-events: none; opacity: 0; }
+.week__scan i { display: block; height: 100%; border-left: 2px solid #f3f1ec; }
+.week figcaption { margin-top: 0.8rem; font-size: 0.9rem; color: var(--ink-dim); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .week .job { transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease; transition-delay: calc(0.35s + var(--at) * 0.3s); }
+  .js .week:not(.is-run) .job { background: #2b2b30; color: #d8d4cb; border-color: transparent; }
+  .js .week.is-run .week__scan { animation: week-scan 2.5s linear 0.3s both; }
+}
+@keyframes week-scan {
+  from { transform: translateX(0); opacity: 0; }
+  6%, 92% { opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+/* Price and what comes back */
+.audit__offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: clamp(2.25rem, 5vw, 5rem); align-items: end; margin-top: clamp(3.5rem, 7vw, 6.5rem); padding-top: clamp(2rem, 4vw, 3.5rem); border-top: 2px solid var(--ink); }
+.audit__price { margin: 0 0 clamp(1.5rem, 2.6vw, 2.25rem); font-family: var(--font-display); font-size: clamp(5rem, 14.5vw, 12.5rem); line-height: 0.84; letter-spacing: -0.05em; font-variant-numeric: lining-nums; }
+.audit .btn--accent { background: #111113; color: #f3f1ec; }
+.audit a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.audit__get { margin: 0 0 0.9rem; font-size: clamp(1.45rem, 2.2vw, 1.9rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; }
+.audit__list { list-style: none; margin: 0; padding: 0; }
+.audit__list li { padding: 0.8rem 0; border-top: 1px solid var(--rule); font-size: 1.04rem; line-height: 1.45; }
+
+/* How it runs */
+.audit__how { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.5rem, 2.6vw, 2.5rem); margin: clamp(3.5rem, 7vw, 6rem) 0 0; padding: 0; }
+.audit__how li { padding-top: 1.2rem; border-top: 1px solid var(--ink); }
+.audit__how h3 { margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 400; letter-spacing: -0.015em; line-height: 1.18; }
+/* Icons sit above the headings in four columns, and beside them on smaller screens */
+.audit__icon { display: block; width: 1.9rem; height: 1.9rem; margin: 0 0 0.8rem -0.12rem; }
+.audit__how p { margin: 0; line-height: 1.6; color: var(--ink-dim); }
+
+@media (max-width: 1000px) {
+  .audit__show { grid-template-columns: minmax(0, 1fr); }
+  .audit__how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audit__how li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; align-content: start; }
+  .audit__icon { width: 1.75rem; height: 1.75rem; margin: 0; }
+  .audit__how p { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .audit__offer, .audit__how { grid-template-columns: minmax(0, 1fr); }
+  .audit__offer { align-items: start; }
+  .audit__offer .btn { width: 100%; }
+  .week__grid { gap: 0.4rem; padding-inline: 0.8rem; }
+  .week__scan { inset-inline: calc(0.8rem + 2.4rem) 0.8rem; }
+  .week__jobs { gap: 0.3rem; }
+  .audit__price { font-size: clamp(5rem, 25vw, 9rem); }
+  .audit__key li { grid-template-columns: 1.7rem 5.9rem minmax(0, 1fr); gap: 0.6rem; }
+}
+@media (max-width: 370px) {
+  .audit__how h3 { font-size: 1.25rem; }
+  .audit__how li { column-gap: 0.6rem; }
+  .week__day { grid-template-columns: 1.9rem minmax(0, 1fr); }
+  .week__day b { font-size: 0.72rem; }
+  .week__grid { padding-inline: 0.55rem; }
+  .week__scan { inset-inline: calc(0.55rem + 1.9rem) 0.55rem; }
+  .job { padding: 0 0.28rem; font-size: 0.72rem; }
+}
