@@ -5,7 +5,7 @@
   const mark = document.querySelector(".site-nav__mark");
   if (!list || !mark) return;
   const links = [...list.querySelectorAll("a")];
-  const sections = [...document.querySelectorAll("main > section[id]")];
+  const sections = [...document.querySelectorAll("main section[id]")];
   let current = null;
 
   function place() {
@@ -17,7 +17,7 @@
 
   function read() {
     let id = "";
-    for (const s of sections) if (s.getBoundingClientRect().top < innerHeight * 0.45) id = s.id;
+    for (const s of sections) if (lift.top(s) < innerHeight * 0.45) id = s.id;
     const next = links.find((a) => a.hash === `#${id}`) || null;
     if (next === current) return;
     if (current) current.removeAttribute("aria-current");

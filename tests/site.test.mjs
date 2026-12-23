@@ -107,7 +107,7 @@ await test("menu marker sits on the section being read, and hides over the hero"
 
 await test("Audit section leads the page, shows the price and what is included, and opens an enquiry", async () => {
   const { page, ctx } = await open();
-  const ids = await page.$$eval("main > section[id]", (ss) => ss.map((s) => s.id));
+  const ids = await page.$$eval("main section[id]", (ss) => ss.map((s) => s.id));
   assert(ids.join() === "audit,build,work,about,contact", `sections run ${ids.join()}`);
   const text = (await page.textContent("#audit")).replace(/\s+/g, " ");
   for (const want of ["£1,200", "90-minute", "within 24 hours", /recording/i, /transcript/i, /summary/i, /ranked/i, /30, 60 and 90/, /teach/i, /build it/i]) {
@@ -372,7 +372,7 @@ await test("phone: CTA docks at the bottom once the hero has scrolled away", asy
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const shown = () => page.$eval(".cta-dock", (d) => d.classList.contains("is-shown"));
   assert(!(await shown()), "dock shows over the hero");
-  await page.evaluate(() => window.scrollTo(0, document.querySelector("#build").offsetTop));
+  await page.evaluate(() => document.querySelector("#build").scrollIntoView());
   await page.waitForTimeout(400);
   assert(await shown(), "dock did not appear after scrolling");
   await page.evaluate(() => document.querySelector("#contact").scrollIntoView());
@@ -632,7 +632,7 @@ const shown = (page, id) => page.$$eval(`#${id} .poster__work img`, (is) => is.m
   return Math.max(0, Math.min(1, 1 - pct / 100 - px / box.height));
 }));
 const scrollTo = (page, sel, gap) => page.evaluate(([sel, gap]) => {
-  const y = document.querySelector(sel).getBoundingClientRect().top + scrollY - gap;
+  const y = document.querySelector(sel).getBoundingClientRect().top + scrollY - gap + (window.lift ? window.lift.ahead(document.querySelector(sel)) : 0);
   window.lenis ? window.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
 }, [sel, gap]);
 
@@ -790,6 +790,96 @@ await test("an opened section scrolls to the top of the screen", async () => {
     const top = await page.$eval(sel, (s) => s.getBoundingClientRect().top);
     assert(top > -2 && top < 110, `${sel} opened with its top at ${Math.round(top)}px`);
   }
+  await ctx.close();
+});
+
+// Scrolls until the section before `name` has lifted `share` of a screen
+const liftTo = async (page, name, share) => {
+  await page.evaluate(([name, share]) => {
+    const y = document.querySelector(`.lift--${name}`).getBoundingClientRect().top + scrollY + innerHeight * share;
+    window.lenis ? window.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+  }, [name, share]);
+  await page.waitForTimeout(300);
+};
+
+await test("each section lifts away in solid layers, with the next one held still underneath", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open({ viewport });
+    for (const [name, prev] of [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]]) {
+      const at = `${viewport.width}px ${name}`;
+      const seen = [];
+      for (const share of [0.25, 0.75]) {
+        await liftTo(page, name, share);
+        seen.push(await page.evaluate(([name, prev]) => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect();
+          return { under: box(`.lift--${name} .lift__sheet`).top, body: box(`.lift--${name} .lift__body`).top, edge: box(`.lift--${prev} .lift__sheet`).bottom / innerHeight, back: box(`.lift--${prev} .lift__back`).bottom / innerHeight };
+        }, [name, prev]));
+      }
+      const [a, b] = seen;
+      if (Math.abs(a.under) > 1 || Math.abs(b.under) > 1) bad.push(`${at}: sheet underneath moved to ${Math.round(a.under)} then ${Math.round(b.under)}px`);
+      if (Math.abs(a.edge - 0.75) > 0.02 || Math.abs(b.edge - 0.25) > 0.02) bad.push(`${at}: edge at ${a.edge.toFixed(2)} then ${b.edge.toFixed(2)}`);
+      if (a.back - a.edge < 0.03 || b.back - b.edge < 0.03) bad.push(`${at}: backing sheet does not trail behind`);
+      if (!(a.body > b.body && b.body > 0)) bad.push(`${at}: contents do not rise`);
+      await liftTo(page, name, 0.995);
+      const left = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom);
+      if (left > 12) bad.push(`${at}: ${Math.round(left)}px of the backing sheet is left at the end`);
+      // The heading is the first thing seen, not the last
+      await liftTo(page, name, 0.62);
+      const head = await page.evaluate((name) => { const h = document.querySelector(`.lift--${name} :is(h2, .statement__text)`).getBoundingClientRect(); return h.bottom / innerHeight; }, name);
+      if (head < 0.38) bad.push(`${at}: heading is still hidden when most of the section shows`);
+    }
+    const gradients = await page.$$eval(".lift__sheet, .lift__back", (els) => els.filter((e) => getComputedStyle(e).backgroundImage !== "none").length);
+    if (gradients) bad.push(`${gradients} layers use a gradient`);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(`${viewport.width}px: page scrolls sideways`);
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+await test("menu links land on each heading, clear of the menu, from above and from below", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      const { page, ctx } = await open({ viewport, reducedMotion });
+      for (const id of ["audit", "work", "build", "contact", "audit"]) {
+        await page.click(`.site-nav a[href="#${id}"]`);
+        await page.waitForTimeout(reducedMotion === "reduce" ? 300 : 1800);
+        const r = await page.evaluate((id) => ({ y: document.querySelector(`#${id} .eyebrow`).getBoundingClientRect().top, menu: document.querySelector(".site-nav__pill").getBoundingClientRect().bottom, seen: window.lift.top(document.querySelector(`#${id}`)) }), id);
+        if (r.y < r.menu + 4 || r.y > viewport.height * 0.45 || r.seen > 100) bad.push(`${viewport.width}px ${reducedMotion}: ${id} heading at ${Math.round(r.y)}px`);
+      }
+      await ctx.close();
+    }
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+await test("a link to the page with #build opens on Build", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  await page.goto(URL_ + "?x#build", { waitUntil: "load" });
+  await page.waitForTimeout(900);
+  const y = await page.$eval("#build .eyebrow", (e) => e.getBoundingClientRect().top);
+  assert(y > 60 && y < 300 && await page.evaluate(() => window.lift.top(document.querySelector("#build")) < 5), `Build heading at ${Math.round(y)}px`);
+  await ctx.close();
+});
+
+await test("tabbing never lands on something still covered", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  const hidden = [];
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const r = await page.evaluate(() => { const e = document.activeElement; return { name: e.textContent.trim().slice(0, 30), covered: !!e.closest("main") && window.lift.top(e) > e.getBoundingClientRect().bottom }; });
+    if (r.covered) hidden.push(r.name);
+  }
+  assert(hidden.length === 0, `covered when focused: ${hidden.join(", ")}`);
+  await ctx.close();
+});
+
+await test("layers keep still under reduced motion, and the page still uncovers", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await liftTo(page, "audit", 0.5);
+  const r = await page.evaluate(() => ({ moved: document.querySelector(".lift--audit .lift__body").style.transform, under: document.querySelector(".lift--audit .lift__sheet").getBoundingClientRect().top }));
+  assert(!r.moved && Math.abs(r.under) < 1, `transform "${r.moved}", sheet at ${r.under}px`);
   await ctx.close();
 });
 
