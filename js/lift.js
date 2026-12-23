@@ -4,6 +4,7 @@
 window.lift = (() => {
   const RISE = 0.78; // of a screen: how far below its place the next section starts
   const TRAIL = 0.09; // of a screen: how far the backing sheet falls behind, at most
+  const TUCKED = 0.84; // of a screen: how far the edge has gone when the backing sheet has caught up
   const HOMES = ["audit", "build", "work", "contact"];
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -21,6 +22,8 @@ window.lift = (() => {
   ruler.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
   document.body.append(ruler);
   let vh = ruler.offsetHeight || innerHeight;
+  // How long a sheet is held: one screen, plus on phones the strip behind the clock
+  const hold = () => layers[1].el.offsetHeight - layers[1].sheet.offsetHeight;
 
   const rectTop = (el) => el.getBoundingClientRect().top;
   const layerOf = (node) => layers.findIndex((l) => l.el.contains(node));
@@ -37,14 +40,14 @@ window.lift = (() => {
     const i = layerOf(node);
     if (i < 1) return 0;
     const l = layers[i];
-    return vh - (rectTop(l.sheet) - rectTop(l.el)) - drift(l);
+    return hold() - (rectTop(l.sheet) - rectTop(l.el)) - drift(l);
   }
   // A ScrollTrigger position that allows for the hold
   function from(node, side, percent, later = 0) {
     const i = layerOf(node);
     if (i < 1) return `${side} ${percent}%`;
     const first = !later && rectTop(node) - rectTop(layers[i].sheet) < vh; // uncovered during the lift
-    return `${side}+=${Math.round(vh * (1 + later))} ${first ? 110 : percent}%`;
+    return `${side}+=${Math.round(hold() + vh * later)} ${first ? 110 : percent}%`;
   }
 
   /* ---------- Moving the layers ---------- */
@@ -58,14 +61,19 @@ window.lift = (() => {
   function draw() {
     queued = false;
     if (still) return;
-    const gone = layers.map((l, i) => (i ? Math.min(1, Math.max(0, 1 - edge(i) / vh)) : 1)); // read first, then write
+    const span = hold(); // read first, then write
+    const gone = layers.map((l, i) => (i ? Math.min(1, Math.max(0, (vh - edge(i)) / span)) : 1));
     layers.forEach((l, i) => {
       // Contents only carry a transform while the lift is under way
       const left = gone[i] > 0 && gone[i] < 1 ? 1 - gone[i] : 0;
       l.body.style.transform = left ? `translate3d(0, ${(left * RISE * vh).toFixed(1)}px, 0)` : "";
       l.deep.forEach((d) => { d.style.translate = left ? `0 ${(left * d.dataset.lift * vh).toFixed(1)}px` : ""; });
       const lifting = i + 1 < layers.length ? gone[i + 1] : 0;
-      l.back.style.transform = lifting > 0 && lifting < 1 ? `translate3d(0, ${(4 * lifting * (1 - lifting) * TRAIL * vh).toFixed(1)}px, 0)` : "";
+      // Falls behind, then catches up again before the edge reaches the menu
+      const t = (lifting * span) / (TUCKED * vh);
+      const out = t > 0 && t < 1;
+      l.back.style.visibility = out ? "visible" : "hidden";
+      l.back.style.transform = out ? `translate3d(0, ${(4 * t * (1 - t) * TRAIL * vh).toFixed(1)}px, 0)` : "";
     });
   }
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
@@ -82,14 +90,14 @@ window.lift = (() => {
   document.addEventListener("focusin", (e) => {
     const i = layerOf(e.target);
     if (i < 1 || !e.target.matches(":focus-visible") || edge(i) < rectTop(e.target)) return;
-    window.scrollTo({ top: rectTop(layers[i].el) + scrollY + vh, behavior: "instant" });
+    window.scrollTo({ top: rectTop(layers[i].el) + scrollY + hold(), behavior: "instant" });
   });
 
   /* ---------- Links to a section land once it is fully uncovered ---------- */
   function home(id) {
     const node = document.getElementById(id), l = layers[layerOf(node)];
     const inside = rectTop(node) - rectTop(l.body);
-    return rectTop(l.el) + scrollY + vh + (inside > 2 ? inside - 96 : 0);
+    return rectTop(l.el) + scrollY + hold() + (inside > 2 ? inside - 96 : 0);
   }
   document.addEventListener("click", (e) => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

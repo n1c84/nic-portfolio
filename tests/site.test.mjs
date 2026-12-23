@@ -821,9 +821,10 @@ await test("each section lifts away in solid layers, with the next one held stil
       if (Math.abs(a.edge - 0.75) > 0.02 || Math.abs(b.edge - 0.25) > 0.02) bad.push(`${at}: edge at ${a.edge.toFixed(2)} then ${b.edge.toFixed(2)}`);
       if (a.back - a.edge < 0.03 || b.back - b.edge < 0.03) bad.push(`${at}: backing sheet does not trail behind`);
       if (!(a.body > b.body && b.body > 0)) bad.push(`${at}: contents do not rise`);
-      await liftTo(page, name, 0.995);
-      const left = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom);
-      if (left > 12) bad.push(`${at}: ${Math.round(left)}px of the backing sheet is left at the end`);
+      // The backing sheet has tucked away before the edge reaches the menu
+      await liftTo(page, name, 0.88);
+      const tucked = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom - el.parentElement.querySelector(".lift__sheet").getBoundingClientRect().bottom);
+      if (tucked > 2) bad.push(`${at}: ${Math.round(tucked)}px of the backing sheet is left behind the menu`);
       // The heading is the first thing seen, not the last
       await liftTo(page, name, 0.62);
       const head = await page.evaluate((name) => { const h = document.querySelector(`.lift--${name} :is(h2, .statement__text)`).getBoundingClientRect(); return h.bottom / innerHeight; }, name);
@@ -852,6 +853,31 @@ await test("menu links land on each heading, clear of the menu, from above and f
     }
   }
   assert(bad.length === 0, bad.join("; "));
+});
+
+// iPhones show the page behind the clock too, about 60px above where the page
+// thinks the screen starts, so a finished section must be clear of that strip.
+await test("phone: nothing of the last section is left behind the clock", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const bad = [];
+  for (const [id, name, prev] of [["audit", "audit", "hero"], ["build", "build", "audit"], ["contact", "contact", "design"]]) {
+    await page.click(`.site-nav a[href="#${id}"]`);
+    await page.waitForTimeout(1800);
+    const r = await page.evaluate(([name, prev]) => {
+      const sheet = document.querySelector(`.lift--${name} .lift__sheet`), old = document.querySelector(`.lift--${prev}`);
+      const s = getComputedStyle(sheet);
+      return { left: old.querySelector(".lift__sheet").getBoundingClientRect().bottom, back: getComputedStyle(old.querySelector(".lift__back")).visibility, fill: s.backgroundColor, above: s.boxShadow };
+    }, [name, prev]);
+    if (r.left > -100) bad.push(`${name}: the section before still reaches ${Math.round(r.left)}px`);
+    if (r.back !== "hidden") bad.push(`${name}: backing sheet is still there`);
+    if (!r.above.startsWith(r.fill)) bad.push(`${name}: the strip above is ${r.above}, not ${r.fill}`);
+  }
+  await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
+  await page.waitForTimeout(300);
+  const end = await page.$eval(".lift--design .lift__sheet", (e) => e.getBoundingClientRect().bottom);
+  if (end > -100) bad.push(`foot of the page: the section before still reaches ${Math.round(end)}px`);
+  assert(bad.length === 0, bad.join("; "));
+  await ctx.close();
 });
 
 await test("a link to the page with #build opens on Build", async () => {
