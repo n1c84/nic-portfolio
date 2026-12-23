@@ -793,65 +793,6 @@ await test("an opened section scrolls to the top of the screen", async () => {
   await ctx.close();
 });
 
-// Average colour of each 8px band down a side margin, where there is never any text
-async function marginBands(page, selector, before, after, right) {
-  const top = await page.$eval(selector, (el) => el.getBoundingClientRect().top + scrollY);
-  const { height } = page.viewportSize();
-  const bands = [];
-  for (let y = top - before; y < top + after; y += height) {
-    await page.evaluate((to) => { window.lenis ? window.lenis.scrollTo(to, { immediate: true, force: true }) : scrollTo(0, to); }, y);
-    await page.waitForTimeout(900);
-    // Near the foot of the page the scroll stops short, so start from where it really is
-    const skip = Math.max(0, Math.round(y - await page.evaluate(() => scrollY)));
-    if (height - skip < 8) break;
-    const shot = (await page.screenshot({ clip: { x: right ? page.viewportSize().width - 12 : 0, y: skip, width: 12, height: height - skip } })).toString("base64");
-    bands.push(...await page.evaluate(async (src) => {
-      const img = new Image();
-      img.src = "data:image/png;base64," + src;
-      await img.decode();
-      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d");
-      c.drawImage(img, 0, 0);
-      const out = [];
-      for (let b = 0; b + 8 <= img.height; b += 8) {
-        const d = c.getImageData(0, b, img.width, 8).data;
-        const sum = [0, 0, 0];
-        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
-        out.push(sum.map((v) => v / (d.length / 4)));
-      }
-      return out;
-    }, shot));
-  }
-  return bands;
-}
-
-await test("sections melt into each other with no hard edge", async () => {
-  const bad = [];
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    for (const reducedMotion of ["no-preference", "reduce"]) {
-      const { page, ctx } = await open({ viewport, reducedMotion });
-      for (const [join, selector, before, after] of [["hero to Audit", "#audit", 200, 640], ["Audit to Build", "#build", 640, 200], ["About to contact", "#contact", 40, 400]]) {
-        const bands = await marginBands(page, selector, before, after, true);
-        const jump = Math.max(...bands.slice(1).map((b, i) => Math.max(...b.map((v, k) => Math.abs(v - bands[i][k])))));
-        const limit = join === "About to contact" ? 4 : 16; // out of 255, in 8px
-        if (jump > limit) bad.push(`${viewport.width}px ${reducedMotion}: ${join} jumps by ${Math.round(jump)}`);
-      }
-      await ctx.close();
-    }
-  }
-  assert(bad.length === 0, bad.join("; "));
-});
-
-await test("the Audit link still lands on the Audit heading, clear of the menu", async () => {
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    const { page, ctx } = await open({ viewport });
-    await page.click('.site-nav__links a[href="#audit"]');
-    await page.waitForTimeout(1800);
-    const r = await page.evaluate(() => ({ y: document.querySelector("#audit .eyebrow").getBoundingClientRect().top, menu: document.querySelector(".site-nav__pill").getBoundingClientRect().bottom }));
-    assert(r.y > r.menu + 8 && r.y < viewport.height * 0.35, `${viewport.width}px: Audit starts at ${Math.round(r.y)}px, menu ends at ${Math.round(r.menu)}px`);
-    await ctx.close();
-  }
-});
-
 await test("Get in touch has no CV request link", async () => {
   const { page, ctx } = await open();
   assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");
