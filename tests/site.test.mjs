@@ -403,6 +403,21 @@ await test("Build uses its own icon for every point, not numbers", async () => {
   }
 });
 
+await test("every section tells the same story: audit, teach, then build if asked", async () => {
+  const { page, ctx } = await open();
+  const text = async (sel) => (await page.locator(sel).allTextContents()).join(" ").replace(/\s+/g, " ");
+  const inOrder = (s, words) => words.reduce((at, w) => (at < 0 ? at : s.toLowerCase().indexOf(w, at)), 0) >= 0;
+  for (const sel of [".hero__copy", "#audit", "#build .build__lede", "#build .steps", "#about"]) {
+    assert(inOrder(await text(sel), ["audit", "teach", "build"]) || inOrder(await text(sel), ["find where", "teach", "build"]), `${sel} does not run audit, teach, build`);
+  }
+  const steps = await page.$$eval("#build .steps span", (s) => s.map((x) => x.textContent));
+  assert(steps.join() === "Audit,Teach,Build, if you'd rather", `steps run ${steps.join()}`);
+  assert(!/short call/i.test(await text("#build")), "Build still offers a short call instead of the audit");
+  const nums = await page.$$eval("main .eyebrow", (es) => es.map((e) => e.textContent.trim()).filter((x) => /^\d/.test(x)).map((x) => x.slice(0, 2)));
+  assert(nums.join() === "01,02,03", `sections are numbered ${nums.join()}`);
+  await ctx.close();
+});
+
 await test("the hero has one button, with no See how it works", async () => {
   const { page, ctx } = await open();
   assert(await page.locator(".hero__actions a").count() === 1, "hero should have a single button");

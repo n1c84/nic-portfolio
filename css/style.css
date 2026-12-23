@@ -396,10 +396,15 @@ section {
   font-size: clamp(2rem, 4.5vw, 3.4rem);
 }
 
-.section-head p {
+.section-head p:not(.eyebrow) {
   max-width: 34ch;
   color: var(--fg-dim);
   font-size: 0.98rem;
+}
+
+.section-head .eyebrow {
+  flex-basis: 100%;
+  margin-bottom: -0.75rem;
 }
 
 /* Hidden start state is applied ONLY when JS is alive to reveal it again.
@@ -790,8 +795,14 @@ section {
   color: var(--accent);
 }
 
+.contact__lede {
+  margin: 1.5rem auto 0;
+  font-size: 1.1rem;
+  color: var(--fg-dim);
+}
+
 .contact__links {
-  margin-top: 3.5rem;
+  margin-top: 2.75rem;
   display: flex;
   justify-content: center;
   gap: 3rem;
