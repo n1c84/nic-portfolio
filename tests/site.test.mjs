@@ -113,8 +113,37 @@ await test("Audit section leads the page, shows the price and what is included, 
   for (const want of ["£1,200", "90-minute", "within 24 hours", /recording/i, /transcript/i, /summary/i, /ranked/i, /30, 60 and 90/, /teach/i, /build it/i]) {
     assert(want instanceof RegExp ? want.test(text) : text.includes(want), `#audit does not mention ${want}`);
   }
+  assert(!/VAT/.test(text), "#audit mentions VAT");
   const href = await page.getAttribute("#audit .btn--accent", "href");
   assert(/^mailto:nic\.designer@icloud\.com\?subject=.*audit/i.test(href), `enquiry button goes to ${href}`);
+  await ctx.close();
+});
+
+await test("the Live build panel is gone from the hero", async () => {
+  const { page, ctx } = await open();
+  assert(!/live build/i.test(await page.textContent(".hero")), "hero still mentions Live build");
+  await ctx.close();
+});
+
+await test("Audit sorts the example week as it comes into view, or straight away under reduced motion", async () => {
+  const sorted = (page) => page.$$eval(".week .job--first", (js) => js.filter((j) => getComputedStyle(j).backgroundColor === "rgb(201, 162, 75)").length);
+  let { page, ctx } = await open();
+  assert(await sorted(page) === 0, "week is sorted before anyone sees it");
+  await page.evaluate(() => document.querySelector(".week").scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(4200);
+  const total = await page.locator(".week .job--first").count();
+  assert(total > 0 && await sorted(page) === total, `${await sorted(page)} of ${total} jobs marked do first`);
+  await ctx.close();
+  ({ page, ctx } = await open({ reducedMotion: "reduce" }));
+  assert(await sorted(page) === total, "week is not sorted under reduced motion");
+  await ctx.close();
+});
+
+await test("phone: the docked button stays away while Audit, with its own button, is on screen", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await page.evaluate(() => document.querySelector(".audit__offer").scrollIntoView());
+  await page.waitForTimeout(400);
+  assert(!(await page.$eval(".cta-dock", (d) => d.classList.contains("is-shown"))), "two buttons compete over Audit");
   await ctx.close();
 });
 
@@ -123,6 +152,8 @@ await test("Audit section fits phones without sideways scrolling", async () => {
     const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
     const wide = await page.$$eval("#audit *", (els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length);
     assert(await page.locator("#audit").count() === 1, "no Audit section");
+    const cut = await page.$$eval(".week .job", (js) => js.filter((j) => j.scrollWidth > j.clientWidth).map((j) => j.textContent));
+    assert(cut.length === 0, `${width}px: ${cut.join(", ")} spill out of the example week`);
     assert(wide === 0, `${width}px: ${wide} parts of Audit run off the screen`);
     await ctx.close();
   }
@@ -135,28 +166,46 @@ await test("hero is one stage, with no Build and Design halves", async () => {
   assert(art.left > 500 && art.right >= 1440 - 2, `artwork spans ${Math.round(art.left)} to ${Math.round(art.right)}px, not the right-hand side`);
   const order = await page.evaluate(() => {
     const h1 = document.querySelector(".hero h1").getBoundingClientRect();
-    const pipe = document.querySelector(".hero .pipeline").getBoundingClientRect();
-    return { h1Left: h1.left, pipeLeft: pipe.left };
+    const work = document.querySelector(".hero .hero__work").getBoundingClientRect();
+    return { h1Left: h1.left, workLeft: work.left };
   });
-  assert(order.pipeLeft > order.h1Left + 400, "pipeline should sit to the right of the headline");
+  assert(order.workLeft > order.h1Left + 400, "project caption should sit to the right of the headline");
   await ctx.close();
 });
 
-await test("desktop hero is balanced: copy centred on the screen, artwork above the pipeline and caption", async () => {
+await test("desktop hero is balanced: copy centred on the screen, artwork above the caption", async () => {
   for (const vp of [{ width: 1440, height: 900 }, { width: 1680, height: 1050 }]) {
     const { page, ctx } = await open({ viewport: vp });
     const r = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const copy = box(".hero__copy"), pipe = box(".hero .pipeline"), rail = box(".hero .hero-rail");
-      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: pipe.top, railBottom: rail.bottom, pipeRight: pipe.right, railRight: rail.right };
+      const copy = box(".hero__copy"), work = box(".hero .hero__work"), stage = box(".hero-stage"), rail = box(".hero .hero-rail");
+      return { copyTop: copy.top, copyMid: (copy.top + copy.bottom) / 2, sideTop: work.top, artEnd: stage.bottom, railBottom: rail.bottom };
     });
     assert(Math.abs(r.copyMid - vp.height / 2) < 90, `${vp.width}px: headline block is ${Math.round(r.copyMid - vp.height / 2)}px off the middle`);
-    assert(r.sideTop > vp.height * 0.4, `${vp.width}px: pipeline starts at ${Math.round(r.sideTop)}px, covering the artwork`);
+    assert(r.sideTop > r.artEnd - 80, `${vp.width}px: caption starts at ${Math.round(r.sideTop)}px, over artwork that ends at ${Math.round(r.artEnd)}px`);
     assert(r.railBottom < vp.height, `${vp.width}px: project rail falls below the first screen`);
     assert(r.copyTop < vp.height * 0.32, `${vp.width}px: headline block starts ${Math.round(r.copyTop)}px down, leaving a dead band above it`);
-    assert(Math.abs(r.pipeRight - r.railRight) < 2, `${vp.width}px: pipeline and project rail do not share a right edge`);
     await ctx.close();
   }
+});
+
+await test("wide screens: the menu never covers the artwork", async () => {
+  const bad = (await Promise.all([[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]].map(async ([width, height]) => {
+    const { page, ctx } = await open({ viewport: { width, height } });
+    const found = await page.evaluate(() => {
+      const pill = document.querySelector(".site-nav__pill").getBoundingClientRect(), stage = document.querySelector(".hero-stage").getBoundingClientRect();
+      return [...document.querySelectorAll(".hero-slide")].filter((s) => {
+        // object-fit: cover, centred
+        const img = s.querySelector("img"), ratio = img.getAttribute("width") / img.getAttribute("height");
+        const h = Math.max(stage.height, stage.width / ratio), w = h * ratio;
+        const [x0, y0] = s.dataset.art.split(" ").map(Number);
+        return stage.left + (stage.width - w) / 2 + x0 * w < pill.right && stage.top + (stage.height - h) / 2 + y0 * h < pill.bottom;
+      }).map((s) => s.dataset.label);
+    });
+    await ctx.close();
+    return found.map((f) => `${f} at ${width}x${height}`);
+  }))).flat();
+  assert(bad.length === 0, bad.join("; "));
 });
 
 await test("one soft glow sits behind the artwork and text, with no bubbles", async () => {
@@ -237,11 +286,10 @@ await test("phone: work on top, headline and CTA within the first screen", async
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   const r = await page.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect();
-    return { stage: box(".hero-stage"), h1: box(".hero h1"), cta: box(".hero .btn--accent"), pipe: box(".hero .pipeline") };
+    return { stage: box(".hero-stage"), h1: box(".hero h1"), cta: box(".hero .btn--accent") };
   });
   assert(r.stage.top < 10 && r.stage.bottom < r.h1.bottom, "project image is not above the headline");
   assert(r.cta.bottom <= 844, `CTA ends at ${Math.round(r.cta.bottom)}px, below the first screen`);
-  assert(r.pipe.top >= 800, `pipeline starts at ${Math.round(r.pipe.top)}px, inside the first screen`);
   await ctx.close();
 });
 
@@ -408,15 +456,6 @@ await test("no sideways scrolling on a phone", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert(over <= 0, `page is ${over}px wider than the phone`);
-  await ctx.close();
-});
-
-await test("pipeline card labels what goes in and what comes out", async () => {
-  const { page, ctx } = await open();
-  for (const label of ["Goes in", "Comes out"]) {
-    const el = page.locator(".pipeline", { hasText: label });
-    assert(await el.count() === 1 && await page.getByText(label, { exact: true }).isVisible(), `"${label}" is not shown on the pipeline card`);
-  }
   await ctx.close();
 });
 

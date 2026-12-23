@@ -105,7 +105,7 @@
 
     <div class="hero__frame">
       <!-- The first screen on phones. On wide screens its two parts join
-           the frame's grid: words left, pipeline and project right. -->
+           the frame's grid: words left, project right. -->
       <div class="hero__first">
       <div class="hero__copy">
         <p class="hero__label">Build <span>AI for small businesses</span></p>
@@ -143,34 +143,6 @@
   </nav>
         </div>
       </div>
-
-      <div class="hero__how">
-        <div class="pipeline" data-pipeline>
-          <p class="pipeline__head"><span class="pipeline__dot" aria-hidden="true"></span>Live build <span>Trade brand pack generator</span></p>
-          <div class="pipeline__flow">
-            <div class="pipeline__col">
-              <p class="pipeline__cap">Goes in</p>
-              <ul class="pipeline__group">
-                <li data-step>Brand profile</li>
-                <li data-step>Logo</li>
-              </ul>
-            </div>
-            <div class="pipeline__mid" aria-hidden="true">
-              <span class="pipeline__engine" data-step><span></span></span>
-              <span class="pipeline__ai">AI</span>
-            </div>
-            <div class="pipeline__col">
-              <p class="pipeline__cap">Comes out</p>
-              <ul class="pipeline__group pipeline__group--out">
-                <li data-step>Quote</li>
-                <li data-step>Invoice</li>
-                <li data-step>Price list</li>
-                <li data-step>Brand guide</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </header>
@@ -179,39 +151,55 @@
 
 <section id="audit" class="audit">
   <div class="container">
-    <div class="build__intro">
-      <p class="eyebrow" data-reveal>01 — Audit</p>
-      <h2 class="build__title" data-reveal>Know where AI helps <em>before you spend on it.</em></h2>
-      <p class="build__lede" data-reveal>For owners who know they should be using AI but aren't sure where to start. I look at how your business runs, then tell you where AI would save time or make money, what to do first, and what to leave alone.</p>
+    <p class="eyebrow" data-reveal>01 — Audit</p>
+    <h2 class="audit__title" data-reveal>Know where AI helps <em>before you spend on it.</em></h2>
+
+    <div class="audit__show">
+      <div class="audit__lead">
+        <p class="audit__lede" data-reveal>For owners who know they should be using AI but aren't sure where to start. I look at how your business runs, then tell you where AI would save time or make money.</p>
+        <ul class="audit__key" data-reveal>
+          <li class="is-first"><b>Do first</b><span>Where AI pays off soonest.</span></li>
+          <li class="is-wait"><b>Can wait</b><span>Worth doing, but not yet.</span></li>
+          <li class="is-leave"><b>Leave alone</b><span>The work that needs you.</span></li>
+        </ul>
+      </div>
+      <!-- An example week, sorted as the line passes (css/audit.css, js/audit.js) -->
+      <figure class="week" data-week>
+        <div class="week__grid" role="img" aria-label="Example working week. Quotes and invoices are marked do first. Emails, the rota and posts can wait. On-site work is left alone.">
+          <div class="week__day"><b>Mon</b><div class="week__jobs"><span class="job job--first" style="--h:3;--at:0">Quotes</span><span class="job job--leave" style="--h:3;--at:3">On site</span><span class="job job--wait" style="--h:2;--at:6">Emails</span></div></div>
+          <div class="week__day"><b>Tue</b><div class="week__jobs"><span class="job job--leave" style="--h:5;--at:0">On site</span><span class="job job--first" style="--h:3;--at:5">Invoices</span></div></div>
+          <div class="week__day"><b>Wed</b><div class="week__jobs"><span class="job job--first" style="--h:3;--at:0">Quotes</span><span class="job job--wait" style="--h:2;--at:3">Rota</span><span class="job job--leave" style="--h:3;--at:5">On site</span></div></div>
+          <div class="week__day"><b>Thu</b><div class="week__jobs"><span class="job job--wait" style="--h:2;--at:0">Emails</span><span class="job job--leave" style="--h:4;--at:2">On site</span><span class="job job--first" style="--h:2;--at:6">Quotes</span></div></div>
+          <div class="week__day"><b>Fri</b><div class="week__jobs"><span class="job job--first" style="--h:3;--at:0">Invoices</span><span class="job job--leave" style="--h:3;--at:3">On site</span><span class="job job--wait" style="--h:2;--at:6">Posts</span></div></div>
+          <div class="week__scan"><i></i></div>
+        </div>
+        <figcaption>An example week for a trade business</figcaption>
+      </figure>
     </div>
 
-    <div class="audit__grid">
-      <ol class="audit__how">
-        <li data-reveal><h3>You get in touch</h3><p>Tell me what you do and what's taking up your time. If an audit isn't right for you, I'll say so.</p></li>
-        <li data-reveal><h3>You fill in a short form</h3><p>What you sell, the tools you pay for, the jobs that take the most hours and what you've already tried.</p></li>
-        <li data-reveal><h3>We talk for 90 minutes</h3><p>A recorded, 90-minute call to find what's really holding the business back. Sometimes the answer isn't AI, and I'll tell you when it isn't.</p></li>
-        <li data-reveal><h3>You get your plan</h3><p>It arrives within 24 hours of the call, so you know what to do this week and what can wait.</p></li>
-      </ol>
-
-      <div class="audit__card" data-reveal>
+    <div class="audit__offer">
+      <div data-reveal>
         <p class="audit__price">£1,200</p>
-        <p class="audit__for">One business, one clear plan.</p>
-        <h3 class="audit__get">What you get within 24 hours of the call</h3>
+        <a class="btn btn--accent btn--lg" href="mailto:nic.designer@icloud.com?subject=AI%20audit%20enquiry">Ask about an audit</a>
+      </div>
+      <div data-reveal>
+        <h3 class="audit__get">Yours within 24 hours of the call</h3>
         <ul class="audit__list">
-          <li>The recording and transcript</li>
-          <li>A plain-English summary</li>
           <li>Your priorities, ranked</li>
           <li>A plan for the next 30, 60 and 90 days</li>
+          <li>A plain-English summary</li>
+          <li>The recording and transcript</li>
           <li>The resources we talked about</li>
         </ul>
-        <a class="btn btn--accent" href="mailto:nic.designer@icloud.com?subject=AI%20audit%20enquiry">Ask about an audit</a>
       </div>
     </div>
 
-    <div class="audit__after" data-reveal>
-      <h3>Then I teach you to run it.</h3>
-      <p>That's usually the best way, because you're not waiting on me every time something changes. If you'd rather I build it for you, I can. Either way, it's quoted separately.</p>
-    </div>
+    <ol class="audit__how">
+      <li data-reveal><h3>You get in touch</h3><p>Tell me what you do and what's taking up your time. If an audit isn't right for you, I'll say so.</p></li>
+      <li data-reveal><h3>You fill in a short form</h3><p>What you sell, the tools you pay for, the jobs that take the most hours and what you've already tried.</p></li>
+      <li data-reveal><h3>We talk for 90 minutes</h3><p>A recorded, 90-minute call to find what's really holding the business back. Sometimes the answer isn't AI, and I'll tell you when it isn't.</p></li>
+      <li data-reveal><h3>Then I teach you to run it</h3><p>That's usually the best way, because you're not waiting on me when something changes. If you'd rather I build it, I can. Either is quoted separately.</p></li>
+    </ol>
   </div>
 </section>
 
@@ -220,7 +208,7 @@
     <div class="build__intro">
       <p class="eyebrow" data-reveal>02 — Build</p>
       <h2 class="build__title" data-reveal>Practical AI, <em>properly designed.</em></h2>
-      <p class="build__lede" data-reveal>Most small businesses don't need an AI strategy. They need the quote that takes an hour to take a minute. I find the jobs that eat your week, build the tool that does them, and make it look like it belongs to your brand.</p>
+      <p class="build__lede" data-reveal>Most small businesses don't need a big AI project. They need the quote that takes an hour to take a minute. I find the jobs that eat your week, build the tool that does them, and make it look like it belongs to your brand.</p>
     </div>
 
     <ol class="services">
@@ -627,7 +615,7 @@
 <script defer src="js/nav.js"></script>
 <script defer src="js/plates.js"></script>
 <script defer src="js/hero.js"></script>
-<script defer src="js/pipeline.js"></script>
+<script defer src="js/audit.js"></script>
 <script defer src="js/pull.js"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
