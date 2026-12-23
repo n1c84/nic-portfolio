@@ -37,7 +37,7 @@
 .hero__label, .hero .hero__count, .eyebrow, .case__kicker { font-size: 0.8rem; letter-spacing: 0.13em; }
 .site-footer { font-size: 0.85rem; letter-spacing: 0; text-transform: none; }
 .fold__hint, .fold__more { font-size: 0.92rem; }
-.service__desc, .steps li, .case__list, .section-head p { font-size: 1.04rem; }
+.service__desc, .steps li, .case__list, .section-head p:not(.eyebrow) { font-size: 1.04rem; }
 .case__note { font-size: 0.85rem; }
 
 /* Even rhythm between sections */

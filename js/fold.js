@@ -58,7 +58,7 @@
     const p = pill && pill.getBoundingClientRect();
     const covers = p && icon && p.right > icon.getBoundingClientRect().left;
     const offset = covers ? Math.max(0, p.bottom) + 10 : 0;
-    const y = host.getBoundingClientRect().top + window.scrollY - offset;
+    const y = host.getBoundingClientRect().top + window.scrollY - offset + (window.lift ? window.lift.ahead(host) : 0);
     if (window.lenis && !reduce.matches) window.lenis.scrollTo(y, { duration: 0.9 });
     else window.scrollTo({ top: y, behavior: reduce.matches ? "instant" : "smooth" });
   }

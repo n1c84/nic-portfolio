@@ -248,8 +248,14 @@
     dockEl.tabIndex = on ? 0 : -1;
     dockEl.setAttribute("aria-hidden", on ? "false" : "true");
   }
-  if (contact && "IntersectionObserver" in window) {
-    new IntersectionObserver((entries) => { contactInView = entries[0].isIntersecting; dock(); }).observe(contact);
+  if (contact) {
+    // Measured by hand, because it waits under the Design section before it shows
+    const look = () => {
+      const seen = (window.lift ? window.lift.top(contact) : contact.getBoundingClientRect().top) < innerHeight;
+      if (seen !== contactInView) { contactInView = seen; dock(); }
+    };
+    addEventListener("scroll", look, { passive: true });
+    look();
   }
   if (audit && "IntersectionObserver" in window) {
     new IntersectionObserver((entries) => { auditInView = entries[0].isIntersecting; dock(); }, { rootMargin: "-80px 0px 0px" }).observe(audit);

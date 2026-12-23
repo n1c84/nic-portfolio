@@ -1,0 +1,39 @@
+/* ============================================================
+   Lift away: each section is a solid sheet lying on top of the next.
+   At its end it lifts off, with a thinner backing sheet trailing behind
+   it, and the next section rises into place underneath.
+   The next sheet is held still by position: sticky, so nothing judders
+   under a finger; js/lift.js moves its contents at their own speeds.
+   ============================================================ */
+:root { --clear: 0px; }
+/* Phones and tablets show the page behind the clock, above the top of the screen
+   as the page knows it, so a sheet lifts this much further to be out of sight. */
+@media (max-width: 1000px), (pointer: coarse) { :root { --clear: 7.5rem; } }
+.lift { --edge: clamp(26px, 3.4vw, 48px); position: relative; z-index: 9; pointer-events: none; }
+.lift--audit { z-index: 8; }
+.lift--build { z-index: 7; }
+.lift--design { z-index: 6; }
+.lift--contact { z-index: 5; }
+.lift__sheet { position: relative; z-index: 1; overflow: hidden; overflow: clip; border-radius: 0 0 var(--edge) var(--edge); background: var(--bg); pointer-events: auto; }
+.lift--audit .lift__sheet { background: var(--accent); }
+
+/* Everything after the hero starts one screen early, under the sheet before it,
+   and stays put for that screen while it is uncovered. */
+main .lift { margin-top: -100vh; margin-top: -100lvh; }
+main .lift::after { content: ""; display: block; height: calc(100vh + var(--clear)); height: calc(100lvh + var(--clear)); }
+/* The shadow is a solid block of the sheet's own colour, filling the strip behind the clock */
+main .lift__sheet { position: sticky; top: 0; box-shadow: 0 calc(var(--clear) * -1) 0 var(--bg); }
+main .lift--audit .lift__sheet { box-shadow: 0 calc(var(--clear) * -1) 0 var(--accent); }
+/* A plain jump to a section counts that screen too */
+#audit, #build, #contact { scroll-margin-top: calc(-100lvh - var(--clear) - 6rem); }
+#work { scroll-margin-top: calc(-100lvh - var(--clear)); }
+
+/* The backing sheet: a solid second layer that trails the edge */
+.lift__back { position: absolute; left: 0; right: 0; bottom: 0; height: 60vh; visibility: hidden; border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
+.lift--build .lift__back { background: #12356b; }
+.lift--design .lift__back { background: var(--accent); }
+
+.about { border-bottom: 0; }
+.lift--contact .lift__sheet { border-radius: 0; }
+.lift--contact .lift__body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100lvh; }
+.lift--contact .contact { flex: 1; display: grid; align-items: center; }

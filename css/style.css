@@ -396,10 +396,15 @@ section {
   font-size: clamp(2rem, 4.5vw, 3.4rem);
 }
 
-.section-head p {
+.section-head p:not(.eyebrow) {
   max-width: 34ch;
   color: var(--fg-dim);
   font-size: 0.98rem;
+}
+
+.section-head .eyebrow {
+  flex-basis: 100%;
+  margin-bottom: -0.75rem;
 }
 
 /* Hidden start state is applied ONLY when JS is alive to reveal it again.
@@ -790,30 +795,43 @@ section {
   color: var(--accent);
 }
 
+.contact__lede {
+  margin: 1.5rem auto 0;
+  font-size: 1.1rem;
+  color: var(--fg-dim);
+}
+
 .contact__links {
-  margin-top: 3.5rem;
+  margin-top: 2.75rem;
   display: flex;
   justify-content: center;
   gap: 3rem;
   flex-wrap: wrap;
 }
 
-/* Information, not an affordance — no underline, no hover, no pointer.
-   It must not resemble the anchors it sits beside. */
+/* WhatsApp: a line of text whose name is the link */
 .contact__handle {
   font-size: 0.95rem;
   color: var(--fg-dim);
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: 44px;
-  cursor: default;
 }
-.contact__handle span {
+.contact__handle a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--fg);
-  font-weight: 500;
-  margin-left: 0.1rem;
-  /* Selectable so it can be copied straight into WhatsApp's search */
-  user-select: all;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: color 0.3s var(--ease);
+}
+.contact__handle a:hover,
+.contact__handle a:focus-visible {
+  color: var(--accent);
 }
 
 .contact__link {

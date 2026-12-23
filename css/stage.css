@@ -192,6 +192,7 @@ html:not(.js) .hero .hero-slide:first-child {
 }
 .hero .hero__sub {
   max-width: 42ch;
+  text-wrap: pretty;
   margin: 0;
   font-size: clamp(1.05rem, 1.35vw, 1.35rem);
   line-height: 1.6;

@@ -107,7 +107,7 @@ await test("menu marker sits on the section being read, and hides over the hero"
 
 await test("Audit section leads the page, shows the price and what is included, and opens an enquiry", async () => {
   const { page, ctx } = await open();
-  const ids = await page.$$eval("main > section[id]", (ss) => ss.map((s) => s.id));
+  const ids = await page.$$eval("main section[id]", (ss) => ss.map((s) => s.id));
   assert(ids.join() === "audit,build,work,about,contact", `sections run ${ids.join()}`);
   const text = (await page.textContent("#audit")).replace(/\s+/g, " ");
   for (const want of ["£1,200", "90-minute", "within 24 hours", /recording/i, /transcript/i, /summary/i, /ranked/i, /30, 60 and 90/, /teach/i, /build it/i]) {
@@ -372,7 +372,7 @@ await test("phone: CTA docks at the bottom once the hero has scrolled away", asy
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const shown = () => page.$eval(".cta-dock", (d) => d.classList.contains("is-shown"));
   assert(!(await shown()), "dock shows over the hero");
-  await page.evaluate(() => window.scrollTo(0, document.querySelector("#build").offsetTop));
+  await page.evaluate(() => document.querySelector("#build").scrollIntoView());
   await page.waitForTimeout(400);
   assert(await shown(), "dock did not appear after scrolling");
   await page.evaluate(() => document.querySelector("#contact").scrollIntoView());
@@ -385,6 +385,43 @@ await test("Build section features the brand pack generator", async () => {
   const { page, ctx } = await open();
   const text = (await page.textContent("#build")) || "";
   assert(/brand pack generator/i.test(text), "#build missing or lacks the brand pack generator");
+  await ctx.close();
+});
+
+await test("Build uses its own icon for every point, not numbers", async () => {
+  for (const width of [320, 390, 768, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    const r = await page.evaluate(() => {
+      const items = [...document.querySelectorAll("#build .service, #build .steps li, #build .case__list li")];
+      return { n: items.length, art: new Set(items.map((i) => i.querySelector("svg")?.innerHTML)).size,
+        small: items.filter((i) => !(i.querySelector("svg")?.getBoundingClientRect().width >= 20)).length,
+        numbers: items.filter((i) => /^\s*0\d/.test(i.textContent) || /\d/.test(getComputedStyle(i.querySelector("span") || i, "::before").content)).length };
+    });
+    assert(r.n === 9 && r.art === 9, `${width}px: ${r.art} different icons for ${r.n} points`);
+    assert(r.small === 0 && r.numbers === 0, `${width}px: ${r.small} icons too small, ${r.numbers} points still numbered`);
+    await ctx.close();
+  }
+});
+
+await test("every section tells the same story: audit, teach, then build if asked", async () => {
+  const { page, ctx } = await open();
+  const text = async (sel) => (await page.locator(sel).allTextContents()).join(" ").replace(/\s+/g, " ");
+  const inOrder = (s, words) => words.reduce((at, w) => (at < 0 ? at : s.toLowerCase().indexOf(w, at)), 0) >= 0;
+  for (const sel of [".hero__copy", "#audit", "#build .build__lede", "#build .steps", "#about"]) {
+    assert(inOrder(await text(sel), ["audit", "teach", "build"]) || inOrder(await text(sel), ["find where", "teach", "build"]), `${sel} does not run audit, teach, build`);
+  }
+  const steps = await page.$$eval("#build .steps span", (s) => s.map((x) => x.textContent));
+  assert(steps.join() === "Audit,Teach,Build, if you'd rather", `steps run ${steps.join()}`);
+  assert(!/short call/i.test(await text("#build")), "Build still offers a short call instead of the audit");
+  const nums = await page.$$eval("main .eyebrow", (es) => es.map((e) => e.textContent.trim()).filter((x) => /^\d/.test(x)).map((x) => x.slice(0, 2)));
+  assert(nums.join() === "01,02,03", `sections are numbered ${nums.join()}`);
+  await ctx.close();
+});
+
+await test("the hero has one button, with no See how it works", async () => {
+  const { page, ctx } = await open();
+  assert(await page.locator(".hero__actions a").count() === 1, "hero should have a single button");
+  assert(!/see how it works/i.test(await page.textContent("body")), "See how it works is still on the page");
   await ctx.close();
 });
 
@@ -595,7 +632,7 @@ const shown = (page, id) => page.$$eval(`#${id} .poster__work img`, (is) => is.m
   return Math.max(0, Math.min(1, 1 - pct / 100 - px / box.height));
 }));
 const scrollTo = (page, sel, gap) => page.evaluate(([sel, gap]) => {
-  const y = document.querySelector(sel).getBoundingClientRect().top + scrollY - gap;
+  const y = document.querySelector(sel).getBoundingClientRect().top + scrollY - gap + (window.lift ? window.lift.ahead(document.querySelector(sel)) : 0);
   window.lenis ? window.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
 }, [sel, gap]);
 
@@ -756,10 +793,134 @@ await test("an opened section scrolls to the top of the screen", async () => {
   await ctx.close();
 });
 
+// Scrolls until the section before `name` has lifted `share` of a screen
+const liftTo = async (page, name, share) => {
+  await page.evaluate(([name, share]) => {
+    const y = document.querySelector(`.lift--${name}`).getBoundingClientRect().top + scrollY + innerHeight * share;
+    window.lenis ? window.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+  }, [name, share]);
+  await page.waitForTimeout(300);
+};
+
+await test("each section lifts away in solid layers, with the next one held still underneath", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open({ viewport });
+    for (const [name, prev] of [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]]) {
+      const at = `${viewport.width}px ${name}`;
+      const seen = [];
+      for (const share of [0.25, 0.75]) {
+        await liftTo(page, name, share);
+        seen.push(await page.evaluate(([name, prev]) => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect();
+          return { under: box(`.lift--${name} .lift__sheet`).top, body: box(`.lift--${name} .lift__body`).top, edge: box(`.lift--${prev} .lift__sheet`).bottom / innerHeight, back: box(`.lift--${prev} .lift__back`).bottom / innerHeight };
+        }, [name, prev]));
+      }
+      const [a, b] = seen;
+      if (Math.abs(a.under) > 1 || Math.abs(b.under) > 1) bad.push(`${at}: sheet underneath moved to ${Math.round(a.under)} then ${Math.round(b.under)}px`);
+      if (Math.abs(a.edge - 0.75) > 0.02 || Math.abs(b.edge - 0.25) > 0.02) bad.push(`${at}: edge at ${a.edge.toFixed(2)} then ${b.edge.toFixed(2)}`);
+      if (a.back - a.edge < 0.03 || b.back - b.edge < 0.03) bad.push(`${at}: backing sheet does not trail behind`);
+      if (!(a.body > b.body && b.body > 0)) bad.push(`${at}: contents do not rise`);
+      // The backing sheet has tucked away before the edge reaches the menu
+      await liftTo(page, name, 0.88);
+      const tucked = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom - el.parentElement.querySelector(".lift__sheet").getBoundingClientRect().bottom);
+      if (tucked > 2) bad.push(`${at}: ${Math.round(tucked)}px of the backing sheet is left behind the menu`);
+      // The heading is the first thing seen, not the last
+      await liftTo(page, name, 0.62);
+      const head = await page.evaluate((name) => { const h = document.querySelector(`.lift--${name} :is(h2, .statement__text)`).getBoundingClientRect(); return h.bottom / innerHeight; }, name);
+      if (head < 0.38) bad.push(`${at}: heading is still hidden when most of the section shows`);
+    }
+    const gradients = await page.$$eval(".lift__sheet, .lift__back", (els) => els.filter((e) => getComputedStyle(e).backgroundImage !== "none").length);
+    if (gradients) bad.push(`${gradients} layers use a gradient`);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(`${viewport.width}px: page scrolls sideways`);
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+await test("menu links land on each heading, clear of the menu, from above and from below", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      const { page, ctx } = await open({ viewport, reducedMotion });
+      for (const id of ["audit", "work", "build", "contact", "audit"]) {
+        await page.click(`.site-nav a[href="#${id}"]`);
+        await page.waitForTimeout(reducedMotion === "reduce" ? 300 : 1800);
+        const r = await page.evaluate((id) => ({ y: document.querySelector(`#${id} .eyebrow`).getBoundingClientRect().top, menu: document.querySelector(".site-nav__pill").getBoundingClientRect().bottom, seen: window.lift.top(document.querySelector(`#${id}`)) }), id);
+        if (r.y < r.menu + 4 || r.y > viewport.height * 0.45 || r.seen > 100) bad.push(`${viewport.width}px ${reducedMotion}: ${id} heading at ${Math.round(r.y)}px`);
+      }
+      await ctx.close();
+    }
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+// iPhones show the page behind the clock too, about 60px above where the page
+// thinks the screen starts, so a finished section must be clear of that strip.
+await test("phone: nothing of the last section is left behind the clock", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const bad = [];
+  for (const [id, name, prev] of [["audit", "audit", "hero"], ["build", "build", "audit"], ["contact", "contact", "design"]]) {
+    await page.click(`.site-nav a[href="#${id}"]`);
+    await page.waitForTimeout(1800);
+    const r = await page.evaluate(([name, prev]) => {
+      const sheet = document.querySelector(`.lift--${name} .lift__sheet`), old = document.querySelector(`.lift--${prev}`);
+      const s = getComputedStyle(sheet);
+      return { left: old.querySelector(".lift__sheet").getBoundingClientRect().bottom, back: getComputedStyle(old.querySelector(".lift__back")).visibility, fill: s.backgroundColor, above: s.boxShadow };
+    }, [name, prev]);
+    if (r.left > -100) bad.push(`${name}: the section before still reaches ${Math.round(r.left)}px`);
+    if (r.back !== "hidden") bad.push(`${name}: backing sheet is still there`);
+    if (!r.above.startsWith(r.fill)) bad.push(`${name}: the strip above is ${r.above}, not ${r.fill}`);
+  }
+  await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
+  await page.waitForTimeout(300);
+  const end = await page.$eval(".lift--design .lift__sheet", (e) => e.getBoundingClientRect().bottom);
+  if (end > -100) bad.push(`foot of the page: the section before still reaches ${Math.round(end)}px`);
+  assert(bad.length === 0, bad.join("; "));
+  await ctx.close();
+});
+
+await test("a link to the page with #build opens on Build", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  await page.goto(URL_ + "?x#build", { waitUntil: "load" });
+  await page.waitForTimeout(900);
+  const y = await page.$eval("#build .eyebrow", (e) => e.getBoundingClientRect().top);
+  assert(y > 60 && y < 300 && await page.evaluate(() => window.lift.top(document.querySelector("#build")) < 5), `Build heading at ${Math.round(y)}px`);
+  await ctx.close();
+});
+
+await test("tabbing never lands on something still covered", async () => {
+  const { page, ctx } = await open({ reducedMotion: "reduce" });
+  const hidden = [];
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const r = await page.evaluate(() => { const e = document.activeElement; return { name: e.textContent.trim().slice(0, 30), covered: !!e.closest("main") && window.lift.top(e) > e.getBoundingClientRect().bottom }; });
+    if (r.covered) hidden.push(r.name);
+  }
+  assert(hidden.length === 0, `covered when focused: ${hidden.join(", ")}`);
+  await ctx.close();
+});
+
+await test("layers keep still under reduced motion, and the page still uncovers", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await liftTo(page, "audit", 0.5);
+  const r = await page.evaluate(() => ({ moved: document.querySelector(".lift--audit .lift__body").style.transform, under: document.querySelector(".lift--audit .lift__sheet").getBoundingClientRect().top }));
+  assert(!r.moved && Math.abs(r.under) < 1, `transform "${r.moved}", sheet at ${r.under}px`);
+  await ctx.close();
+});
+
 await test("Get in touch has no CV request link", async () => {
   const { page, ctx } = await open();
   assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");
   assert(await page.locator('#contact a[href="mailto:nic.designer@icloud.com"]').count() === 1, "email link is missing");
+  await ctx.close();
+});
+
+await test("the WhatsApp name opens a chat, with a finger-sized target", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const link = page.locator(".contact__handle a");
+  assert(await link.textContent() === "@n1c84" && await link.getAttribute("href") === "https://wa.me/n1c84", "@n1c84 does not link to WhatsApp");
+  assert((await link.boundingBox()).height >= 43.5, "WhatsApp link is too small to tap");
   await ctx.close();
 });
 
