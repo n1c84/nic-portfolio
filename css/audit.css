@@ -2,7 +2,21 @@
    Audit: the page's gold field, edge to edge, with near-black type.
    The example week is sorted by a line that sweeps across it.
    ============================================================ */
-.audit { --ink: #111113; --ink-dim: #3a2f12; --rule: rgba(17, 17, 19, 0.28); padding: var(--section) 0; background: var(--accent); color: var(--ink); }
+.audit { --melt: clamp(17rem, 46vh, 28rem); --ink: #111113; --ink-dim: #3a2f12; --rule: rgba(17, 17, 19, 0.28); padding: calc(var(--melt) + 1.5rem) 0; background: var(--accent); color: var(--ink); }
+
+/* Where the dark page meets the gold. Two layers: a slow ramp from near-black
+   through bronze, and over it a curved glow that rises as you scroll in and
+   sinks as you scroll out (js/audit.js). Both end on the exact page colours. */
+.audit__melt { position: absolute; inset: 0 0 auto; height: var(--melt); overflow: hidden; pointer-events: none;
+  background: linear-gradient(var(--bg) 0%, #0f0d0e 8.3%, #191311 16.7%, #281d14 25%, #3d2918 33.3%, #54391d 41.7%, #6d4a23 50%, #855e2a 58.3%, #9b7233 66.7%, #ad843c 75%, #bc9444 83.3%, #c69e49 91.7%, var(--accent) 100%); }
+.audit__melt i { position: absolute; inset: 0; transform-origin: 50% 100%;
+  background: radial-gradient(ellipse 85% 88% at 50% 100%, var(--accent) 0%, rgba(201, 162, 75, 0.86) 22%, rgba(201, 162, 75, 0.5) 48%, rgba(201, 162, 75, 0.17) 74%, rgba(201, 162, 75, 0.04) 90%, rgba(201, 162, 75, 0) 100%); }
+.audit__melt--out { inset: auto 0 0; transform: scaleY(-1); }
+.audit > .container { position: relative; }
+/* The menu link lands on the heading, not on the start of the fade */
+#audit { scroll-margin-top: calc(var(--melt) * -1 + 1rem); }
+.audit + .build { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+
 .audit .eyebrow { margin: 0 0 1.5rem; color: var(--ink); }
 .audit__title { max-width: 12em; margin: 0; font-size: clamp(3.1rem, 9.2vw, 8.4rem); font-weight: 400; line-height: 0.94; letter-spacing: -0.04em; }
 .audit__title em { display: block; }
