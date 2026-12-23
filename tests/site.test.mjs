@@ -1,5 +1,6 @@
 // Browser checks for the Build & Design homepage.
 // Run: cd tests && npm install && CHROME=/path/to/chrome npm test
+// One group only: ONLY="menu|audit" npm test
 // Serves the site root on a local port and drives Chrome with Playwright.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -26,7 +27,9 @@ const URL_ = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome" });
 let failures = 0;
+const only = process.env.ONLY && new RegExp(process.env.ONLY, "i");
 async function test(name, fn) {
+  if (only && !only.test(name)) return;
   try { await fn(); console.log(`ok   ${name}`); }
   catch (e) { failures++; console.log(`FAIL ${name}\n     ${e.message}`); }
 }
@@ -43,11 +46,86 @@ async function open(opts = {}) {
   return { page, ctx, errors };
 }
 
-await test("nav reads Build and Design, with no About link", async () => {
+await test("nav reads Audit, Build and Design, with no About link", async () => {
   const { page, ctx } = await open();
   const links = await page.$$eval(".site-nav__links a", (as) => as.map((a) => a.textContent.trim()));
-  assert(JSON.stringify(links) === JSON.stringify(["Build", "Design"]), `nav links were ${JSON.stringify(links)}`);
+  assert(JSON.stringify(links) === JSON.stringify(["Audit", "Build", "Design"]), `nav links were ${JSON.stringify(links)}`);
   await ctx.close();
+});
+
+await test("menu: full name, 44px targets and no overlaps at every width", async () => {
+  const bad = (await Promise.all([320, 340, 360, 375, 390, 402, 430, 600, 768, 1000, 1440].map(async (width) => {
+    const { page, ctx } = await open({ viewport: { width, height: 800 } });
+    await page.evaluate(() => document.fonts.ready);
+    const r = await page.evaluate(() => {
+      const pill = document.querySelector(".site-nav__pill").getBoundingClientRect();
+      const items = [...document.querySelectorAll(".site-nav__logo, .site-nav__links a, .site-nav__cta")].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { name: el.getAttribute("aria-label") || el.innerText.trim(), left: b.left, right: b.right, w: b.width, h: b.height };
+      });
+      return { left: pill.left, right: pill.right, items };
+    });
+    await ctx.close();
+    const found = [];
+    if (r.items[0].name !== "Nic Whitby") found.push(`name reads "${r.items[0].name}"`);
+    if (r.items.at(-1).name !== "Get in touch") found.push(`button reads "${r.items.at(-1).name}"`);
+    r.items.forEach((it, i) => {
+      if (it.left < r.left || it.right > r.right) found.push(`${it.name} is outside the menu`);
+      if (i && it.left < r.items[i - 1].right - 0.5) found.push(`${it.name} overlaps ${r.items[i - 1].name}`);
+      if (width <= 600 && (it.w < 43.5 || it.h < 43.5)) found.push(`${it.name} is ${Math.round(it.w)}x${Math.round(it.h)}px`);
+    });
+    return found.map((f) => `${width}px: ${f}`);
+  }))).flat();
+  assert(bad.length === 0, bad.join("; "));
+});
+
+await test("menu marker sits on the section being read, and hides over the hero", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx } = await open({ viewport, reducedMotion: "reduce" });
+    const read = () => page.evaluate(() => {
+      const mark = document.querySelector(".site-nav__mark"), m = mark.getBoundingClientRect();
+      const a = document.querySelector(".site-nav__links a[aria-current]"), b = a && a.getBoundingClientRect();
+      return { shown: getComputedStyle(mark).opacity === "1", on: a && a.textContent.trim(), off: b && Math.abs(b.left - m.left) + Math.abs(b.width - m.width) };
+    });
+    const at = `${viewport.width}px`;
+    let r = await read();
+    assert(!r.shown && !r.on, `${at}: marker shows over the hero`);
+    for (const [hash, name] of [["#audit", "Audit"], ["#build", "Build"], ["#work", "Design"]]) {
+      await page.click(`.site-nav a[href="${hash}"]`);
+      await page.waitForTimeout(500);
+      r = await read();
+      assert(r.shown && r.on === name, `${at}: marker is on ${r.on || "nothing"} at ${name}`);
+      assert(r.off < 2, `${at}: marker is ${r.off}px away from ${name}`);
+    }
+    await page.evaluate(() => document.querySelector("#contact").scrollIntoView());
+    await page.waitForTimeout(500);
+    r = await read();
+    assert(!r.shown && !r.on, `${at}: marker stays on ${r.on} at Get in touch`);
+    await ctx.close();
+  }
+});
+
+await test("Audit section leads the page, shows the price and what is included, and opens an enquiry", async () => {
+  const { page, ctx } = await open();
+  const ids = await page.$$eval("main > section[id]", (ss) => ss.map((s) => s.id));
+  assert(ids.join() === "audit,build,work,about,contact", `sections run ${ids.join()}`);
+  const text = (await page.textContent("#audit")).replace(/\s+/g, " ");
+  for (const want of ["£1,200", "90-minute", "within 24 hours", /recording/i, /transcript/i, /summary/i, /ranked/i, /30, 60 and 90/, /teach/i, /build it/i]) {
+    assert(want instanceof RegExp ? want.test(text) : text.includes(want), `#audit does not mention ${want}`);
+  }
+  const href = await page.getAttribute("#audit .btn--accent", "href");
+  assert(/^mailto:nic\.designer@icloud\.com\?subject=.*audit/i.test(href), `enquiry button goes to ${href}`);
+  await ctx.close();
+});
+
+await test("Audit section fits phones without sideways scrolling", async () => {
+  for (const width of [320, 390, 768]) {
+    const { page, ctx } = await open({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    const wide = await page.$$eval("#audit *", (els) => els.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length);
+    assert(await page.locator("#audit").count() === 1, "no Audit section");
+    assert(wide === 0, `${width}px: ${wide} parts of Audit run off the screen`);
+    await ctx.close();
+  }
 });
 
 await test("hero is one stage, with no Build and Design halves", async () => {

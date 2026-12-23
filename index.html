@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="css/fold.css" />
 <link rel="stylesheet" href="css/stage.css" />
 <link rel="stylesheet" href="css/refine.css" />
+<link rel="stylesheet" href="css/audit.css" />
+<link rel="stylesheet" href="css/nav.css" />
 </head>
 <body>
 
@@ -38,10 +40,15 @@
   <div class="site-nav__pill">
     <a href="#" class="site-nav__logo">Nic Whitby</a>
     <ul class="site-nav__links">
+      <li class="site-nav__mark" aria-hidden="true"></li>
+      <li><a href="#audit">Audit</a></li>
       <li><a href="#build">Build</a></li>
       <li><a href="#work">Design</a></li>
     </ul>
-    <a href="#contact" class="site-nav__cta">Get in touch</a>
+    <a href="#contact" class="site-nav__cta" aria-label="Get in touch">
+      <span class="site-nav__ctaText">Get in touch</span>
+      <svg class="site-nav__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m3.8 7.2 8.2 6 8.2-6" /></svg>
+    </a>
   </div>
 </nav>
 
@@ -170,10 +177,48 @@
 
 <main id="main">
 
+<section id="audit" class="audit">
+  <div class="container">
+    <div class="build__intro">
+      <p class="eyebrow" data-reveal>01 — Audit</p>
+      <h2 class="build__title" data-reveal>Know where AI helps <em>before you spend on it.</em></h2>
+      <p class="build__lede" data-reveal>For owners who know they should be using AI but aren't sure where to start. I look at how your business runs, then tell you where AI would save time or make money, what to do first, and what to leave alone.</p>
+    </div>
+
+    <div class="audit__grid">
+      <ol class="audit__how">
+        <li data-reveal><h3>You get in touch</h3><p>Tell me what you do and what's taking up your time. If an audit isn't right for you, I'll say so.</p></li>
+        <li data-reveal><h3>You fill in a short form</h3><p>What you sell, the tools you pay for, the jobs that take the most hours and what you've already tried.</p></li>
+        <li data-reveal><h3>We talk for 90 minutes</h3><p>A recorded, 90-minute call to find what's really holding the business back. Sometimes the answer isn't AI, and I'll tell you when it isn't.</p></li>
+        <li data-reveal><h3>You get your plan</h3><p>It arrives within 24 hours of the call, so you know what to do this week and what can wait.</p></li>
+      </ol>
+
+      <div class="audit__card" data-reveal>
+        <p class="audit__price">£1,200</p>
+        <p class="audit__for">One business, one clear plan.</p>
+        <h3 class="audit__get">What you get within 24 hours of the call</h3>
+        <ul class="audit__list">
+          <li>The recording and transcript</li>
+          <li>A plain-English summary</li>
+          <li>Your priorities, ranked</li>
+          <li>A plan for the next 30, 60 and 90 days</li>
+          <li>The resources we talked about</li>
+        </ul>
+        <a class="btn btn--accent" href="mailto:nic.designer@icloud.com?subject=AI%20audit%20enquiry">Ask about an audit</a>
+      </div>
+    </div>
+
+    <div class="audit__after" data-reveal>
+      <h3>Then I teach you to run it.</h3>
+      <p>That's usually the best way, because you're not waiting on me every time something changes. If you'd rather I build it for you, I can. Either way, it's quoted separately.</p>
+    </div>
+  </div>
+</section>
+
 <section id="build" class="build">
   <div class="container">
     <div class="build__intro">
-      <p class="eyebrow" data-reveal>01 — Build</p>
+      <p class="eyebrow" data-reveal>02 — Build</p>
       <h2 class="build__title" data-reveal>Practical AI, <em>properly designed.</em></h2>
       <p class="build__lede" data-reveal>Most small businesses don't need an AI strategy. They need the quote that takes an hour to take a minute. I find the jobs that eat your week, build the tool that does them, and make it look like it belongs to your brand.</p>
     </div>
@@ -579,6 +624,7 @@
 <script defer src="js/vendor/lenis.min.js"></script>
 <script defer src="js/fold.js"></script>
 <script defer src="js/main.js"></script>
+<script defer src="js/nav.js"></script>
 <script defer src="js/plates.js"></script>
 <script defer src="js/hero.js"></script>
 <script defer src="js/pipeline.js"></script>

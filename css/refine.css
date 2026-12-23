@@ -164,22 +164,10 @@
   }
 }
 
-/* Narrow phones: the menu button stays inside the pill */
+/* Narrow phones: smaller project dots (the menu's own sizes are in nav.css) */
 @media (max-width: 385px) {
-  .site-nav { padding-inline: 1rem; }
-  .site-nav__pill { gap: 0.7rem; padding: 0.45rem 0.45rem 0.45rem 0.95rem; }
-  .site-nav__logo { font-size: 1rem; }
-  .site-nav__links { gap: 0.7rem; font-size: 0.8rem; }
-  .site-nav__cta { padding: 0.65rem 0.8rem; font-size: 0.78rem; }
   .hero .hero-rail button { width: 13px; }
   .hero .hero-rail button[aria-current="true"] { width: 24px; }
-}
-@media (max-width: 370px) {
-  .site-nav { padding-inline: 0.6rem; }
-  .site-nav__pill { gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 0.7rem; }
-  .site-nav__logo { font-size: 0.92rem; }
-  .site-nav__links { gap: 0.55rem; font-size: 0.75rem; }
-  .site-nav__cta { padding-inline: 0.55rem; font-size: 0.72rem; }
 }
 
 /* A strip that snaps shut must settle at once, so the next one lands true */
