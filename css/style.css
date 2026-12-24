@@ -413,6 +413,12 @@ section {
   opacity: 0;
   transform: translateY(36px);
 }
+/* A CSS transition, not a script, so it stays smooth on a phone saving its battery */
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 1s var(--ease), transform 1s var(--ease);
+}
 
 /* ============ Statement (word-by-word scroll reveal) ============ */
 

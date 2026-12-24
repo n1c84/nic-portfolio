@@ -103,9 +103,9 @@ document.addEventListener("DOMContentLoaded", () => {
       stagger: 1,
       scrollTrigger: {
         trigger: el,
-        start: () => lift.from(el, "top", 78, 0.2),
+        start: () => lift.from(el, "top", 78),
         // Ends earlier so the sentence completes well before it leaves view
-        end: () => lift.from(el, "bottom", 75, 0.15),
+        end: () => lift.from(el, "bottom", 75),
         scrub: 0.6,
       },
     });
@@ -117,15 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
       gsap.set(el, { opacity: 1, y: 0 });
       return;
     }
-    gsap.to(el, {
-      opacity: 1,
-      y: 0,
-      duration: 1,
-      ease: "power3.out",
-      scrollTrigger: {
-        trigger: el,
-        start: () => lift.from(el, "top", 88),
-      },
+    ScrollTrigger.create({
+      trigger: el,
+      start: () => lift.from(el, "top", 88),
+      once: true,
+      onEnter: () => el.classList.add("is-in"),
     });
   });
 
