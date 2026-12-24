@@ -1,52 +1,68 @@
-// Lift away is all CSS (css/lift.css). This only answers questions about it for
-// the other scripts, and lands section links in the right place. It must never
-// move anything on scroll: phones run scripts slower than they scroll.
+// Lift away: one section lifts off the next. css/lift.css does all the moving,
+// so the browser can keep it in step with the scroll. This file switches the
+// depth on, tells the other scripts where things are, and lands section links.
+// Without it, or under reduced motion, the sheets still lift, just flatter.
 window.lift = (() => {
   const HOMES = ["audit", "build", "work", "contact"];
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const layers = [...document.querySelectorAll(".lift")].map((el) => ({ el, sheet: el.querySelector(".lift__sheet") }));
 
-  const box = (el) => el.getBoundingClientRect();
+  const layers = [...document.querySelectorAll(".lift")].map((el) => ({ el, sheet: el.querySelector(".lift__sheet"), body: el.querySelector(".lift__body") }));
+  // The hold is 100lvh, which on phones is taller than innerHeight while the toolbar shows
+  const ruler = document.createElement("div");
+  ruler.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
+  document.body.append(ruler);
+  let vh = ruler.offsetHeight || innerHeight;
+  // How long a sheet is held: one screen, plus on phones the strip behind the clock
+  const hold = () => layers[1].el.offsetHeight - layers[1].sheet.offsetHeight;
+
+  const rectTop = (el) => el.getBoundingClientRect().top;
   const layerOf = (node) => layers.findIndex((l) => l.el.contains(node));
-  const px = (el, name) => parseFloat(getComputedStyle(el)[name]) || 0;
   // Where the edge that uncovers a layer is on screen
-  const edge = (i) => (i > 0 ? box(layers[i - 1].el).bottom : -Infinity);
-  // How far the page scrolls while a layer lies still
-  const hold = (l) => l.el.offsetHeight - l.sheet.offsetHeight - px(l.sheet, "marginBottom") * (l === layers.at(-1) ? 0 : 1);
+  const edge = (i) => (i > 0 ? rectTop(layers[i].el) + vh : -Infinity);
+  const drift = (l) => rectTop(l.body) - rectTop(l.sheet);
 
+  /* ---------- For the other scripts ---------- */
   // Top of the part of an element that can be seen
-  const top = (node) => Math.max(box(node).top, edge(layerOf(node)));
-
-  // Extra scrolling before an element reaches its measured place
+  const top = (node) => Math.max(rectTop(node), edge(layerOf(node)));
+  // Extra scrolling before an element reaches its measured place: whatever is
+  // left of the hold, less how far its contents still have to rise
   function ahead(node) {
     const i = layerOf(node);
-    return i < 1 ? 0 : hold(layers[i]) - (box(layers[i].sheet).top - box(layers[i].el).top);
+    if (i < 1) return 0;
+    const l = layers[i];
+    return hold() - (rectTop(l.sheet) - rectTop(l.el)) - drift(l);
   }
-
-  // A ScrollTrigger position, measured with the page at rest, that allows for the hold
-  function from(node, side, percent) {
+  // A ScrollTrigger position that allows for the hold
+  function from(node, side, percent, later = 0) {
     const i = layerOf(node);
     if (i < 1) return `${side} ${percent}%`;
-    const l = layers[i];
-    const lying = px(l.sheet, "top") + box(node)[side] - box(l.sheet).top; // on screen while it lies still
-    return lying < (innerHeight * percent) / 100 ? `${side} ${percent}%` : `${side}+=${Math.round(hold(l))} ${percent}%`;
+    const first = !later && rectTop(node) - rectTop(layers[i].body) < vh; // uncovered during the lift
+    return `${side}+=${Math.round(hold() + vh * later)} ${first ? 110 : percent}%`;
   }
+
+  /* ---------- Depth on, except while the page is measured at rest ---------- */
+  const root = document.documentElement;
+  const depth = (on) => () => root.classList.toggle("lift-on", on);
+  addEventListener("resize", () => { vh = ruler.offsetHeight || innerHeight; });
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!window.ScrollTrigger) return;
+    ScrollTrigger.addEventListener("refreshInit", depth(false));
+    ScrollTrigger.addEventListener("refresh", depth(true));
+  });
+  depth(true)();
 
   // Tabbing to something still covered uncovers it
   document.addEventListener("focusin", (e) => {
     const i = layerOf(e.target);
-    if (i < 1 || !e.target.matches(":focus-visible") || edge(i) <= box(e.target).top) return;
-    window.scrollTo({ top: home(layers[i].sheet), behavior: "instant" });
+    if (i < 1 || !e.target.matches(":focus-visible") || edge(i) < rectTop(e.target)) return;
+    window.scrollTo({ top: rectTop(layers[i].el) + scrollY + hold(), behavior: "instant" });
   });
 
-  /* ---------- Links to a section land once the last one is out of sight ---------- */
-  function home(node) {
-    const l = layers[layerOf(node)];
-    const css = getComputedStyle(l.sheet);
-    const sheetTop = box(l.el).top + scrollY + hold(l);
-    const inside = box(node).top - box(l.sheet).top - parseFloat(css.paddingTop);
-    // --edge is tucked under the corners; the rest of the padding is for the clock
-    return sheetTop + parseFloat(css.paddingTop) + (inside > 2 ? inside - 96 : 0);
+  /* ---------- Links to a section land once it is fully uncovered ---------- */
+  function home(id) {
+    const node = document.getElementById(id), l = layers[layerOf(node)];
+    const inside = rectTop(node) - rectTop(l.body);
+    return rectTop(l.el) + scrollY + hold() + (inside > 2 ? inside - 96 : 0);
   }
   document.addEventListener("click", (e) => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -55,13 +71,12 @@ window.lift = (() => {
     if (!HOMES.includes(id)) return;
     e.preventDefault();
     if (location.hash !== a.hash) history.pushState(null, "", a.hash);
-    const to = home(document.getElementById(id));
-    if (window.lenis && !still) window.lenis.scrollTo(to, { duration: 1.4 });
-    else window.scrollTo({ top: to, behavior: still ? "instant" : "smooth" });
+    if (window.lenis && !still) window.lenis.scrollTo(home(id), { duration: 1.4 });
+    else window.scrollTo({ top: home(id), behavior: still ? "instant" : "smooth" });
   });
-  const land = () => { const id = location.hash.slice(1); if (HOMES.includes(id)) window.scrollTo({ top: home(document.getElementById(id)), behavior: "instant" }); };
+  const land = () => { const id = location.hash.slice(1); if (HOMES.includes(id)) window.scrollTo({ top: home(id), behavior: "instant" }); };
   addEventListener("load", land);
   addEventListener("hashchange", land);
 
-  return { top, ahead, from, home };
+  return { top, ahead, from };
 })();

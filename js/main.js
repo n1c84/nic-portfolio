@@ -103,9 +103,9 @@ document.addEventListener("DOMContentLoaded", () => {
       stagger: 1,
       scrollTrigger: {
         trigger: el,
-        start: () => lift.from(el, "top", 78),
+        start: () => lift.from(el, "top", 78, 0.2),
         // Ends earlier so the sentence completes well before it leaves view
-        end: () => lift.from(el, "bottom", 75),
+        end: () => lift.from(el, "bottom", 75, 0.15),
         scrub: 0.6,
       },
     });

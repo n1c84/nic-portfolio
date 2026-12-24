@@ -129,7 +129,7 @@ await test("Audit sorts the example week as it comes into view, or straight away
   const sorted = (page) => page.$$eval(".week .job--first", (js) => js.filter((j) => getComputedStyle(j).backgroundColor === "rgb(201, 162, 75)").length);
   let { page, ctx } = await open();
   assert(await sorted(page) === 0, "week is sorted before anyone sees it");
-  await page.evaluate(() => { const w = document.querySelector(".week"), b = w.getBoundingClientRect(), y = b.top + b.height / 2 + scrollY - innerHeight / 2 + lift.ahead(w); window.lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y); });
+  await page.evaluate(() => { const w = document.querySelector(".week"); window.scrollTo({ top: w.getBoundingClientRect().top + scrollY + lift.ahead(w) - innerHeight * 0.3, behavior: "instant" }); });
   await page.waitForTimeout(4200);
   const total = await page.locator(".week .job--first").count();
   assert(total > 0 && await sorted(page) === total, `${await sorted(page)} of ${total} jobs marked do first`);
@@ -793,40 +793,50 @@ await test("an opened section scrolls to the top of the screen", async () => {
   await ctx.close();
 });
 
-// Scrolls until the edge that uncovers a section is `at` of the way down the screen
-const edgeTo = async (page, prev, at) => {
-  await page.evaluate(([prev, at]) => {
-    const y = document.querySelector(`.lift--${prev}`).getBoundingClientRect().bottom + scrollY - innerHeight * at;
-    window.lenis ? window.lenis.scrollTo(Math.max(0, y), { immediate: true, force: true }) : window.scrollTo(0, y);
-  }, [prev, at]);
-  await page.waitForTimeout(80);
+// Scrolls until the section before `name` has lifted `share` of a screen
+const liftTo = async (page, name, share) => {
+  await page.evaluate(([name, share]) => {
+    const y = document.querySelector(`.lift--${name}`).getBoundingClientRect().top + scrollY + innerHeight * share;
+    window.lenis ? window.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+  }, [name, share]);
+  await page.waitForTimeout(300);
 };
-const JOINS = [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]];
-const layersAt = (page, name, prev) => page.evaluate(([name, prev]) => {
-  const box = (s) => document.querySelector(s).getBoundingClientRect();
-  return { y: scrollY, under: box(`.lift--${name} .lift__sheet`).top, sheet: box(`.lift--${prev} .lift__sheet`).bottom, back: box(`.lift--${prev} .lift__back`).bottom, head: box(`.lift--${name} :is(.eyebrow, .statement__text)`).top };
-}, [name, prev]);
 
-await test("each section lifts away in solid layers: one moving, one trailing, one lying still", async () => {
+await test("each section lifts away in solid layers, with the next one held still underneath", async () => {
   const bad = [];
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     const { page, ctx } = await open({ viewport });
-    for (const [name, prev] of JOINS) {
+    for (const [name, prev] of [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]]) {
       const at = `${viewport.width}px ${name}`;
-      await edgeTo(page, prev, 0.95);
-      const a = await layersAt(page, name, prev);
-      await edgeTo(page, prev, 0.6);
-      const b = await layersAt(page, name, prev);
-      if (Math.abs(a.under - b.under) > 1) bad.push(`${at}: section underneath moved ${Math.round(b.under - a.under)}px`);
-      if (a.sheet - b.sheet < 100) bad.push(`${at}: section on top did not lift`);
-      if (b.back - b.sheet < 60) bad.push(`${at}: only ${Math.round(b.back - b.sheet)}px of the backing sheet shows`);
-      // Once the edge reaches it they move together, with no gap between them
-      for (const share of [0.4, 0.2]) {
-        await edgeTo(page, prev, share);
-        const c = await layersAt(page, name, prev);
-        if (c.under > c.back || c.back - c.under > 60) bad.push(`${at}: ${Math.round(c.under - c.back)}px gap under the edge`);
-        if (c.head < c.back) bad.push(`${at}: heading is still covered`);
+      const seen = [];
+      for (const share of [0.25, 0.75]) {
+        await liftTo(page, name, share);
+        seen.push(await page.evaluate(([name, prev]) => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect();
+          return { under: box(`.lift--${name} .lift__sheet`).top, body: box(`.lift--${name} .lift__body`).top, edge: box(`.lift--${prev} .lift__sheet`).bottom / innerHeight, back: box(`.lift--${prev} .lift__back`).bottom / innerHeight };
+        }, [name, prev]));
       }
+      const [a, b] = seen;
+      if (Math.abs(a.under) > 1 || Math.abs(b.under) > 1) bad.push(`${at}: sheet underneath moved to ${Math.round(a.under)} then ${Math.round(b.under)}px`);
+      if (Math.abs(a.edge - 0.75) > 0.02 || Math.abs(b.edge - 0.25) > 0.02) bad.push(`${at}: edge at ${a.edge.toFixed(2)} then ${b.edge.toFixed(2)}`);
+      if (a.back - a.edge < 0.03 || b.back - b.edge < 0.03) bad.push(`${at}: backing sheet does not trail behind`);
+      if (!(a.body > b.body && b.body > 0)) bad.push(`${at}: contents do not rise`);
+      // Solid all the way into the corners: a hole shows as a see-through pixel
+      const holes = await page.evaluate(async (png) => {
+        const img = await createImageBitmap(await (await fetch(png)).blob());
+        const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
+        c.drawImage(img, 0, 0);
+        return c.getImageData(0, 0, img.width, img.height).data.filter((v, i) => i % 4 === 3 && v < 255).length;
+      }, `data:image/png;base64,${(await page.screenshot()).toString("base64")}`);
+      if (holes) bad.push(`${at}: ${holes} see-through pixels`);
+      // The backing sheet has tucked away before the edge reaches the menu
+      await liftTo(page, name, 0.88);
+      const tucked = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom - el.parentElement.querySelector(".lift__sheet").getBoundingClientRect().bottom);
+      if (tucked > 2) bad.push(`${at}: ${Math.round(tucked)}px of the backing sheet is left behind the menu`);
+      // The heading is the first thing seen, not the last
+      await liftTo(page, name, 0.62);
+      const head = await page.evaluate((name) => { const h = document.querySelector(`.lift--${name} :is(h2, .statement__text)`).getBoundingClientRect(); return h.bottom / innerHeight; }, name);
+      if (head < 0.38) bad.push(`${at}: heading is still hidden when most of the section shows`);
     }
     const gradients = await page.$$eval(".lift__sheet, .lift__back", (els) => els.filter((e) => getComputedStyle(e).backgroundImage !== "none").length);
     if (gradients) bad.push(`${gradients} layers use a gradient`);
@@ -836,22 +846,33 @@ await test("each section lifts away in solid layers: one moving, one trailing, o
   assert(bad.length === 0, bad.join("; "));
 });
 
-// iPhones run page scripts at as little as 15 frames a second while the page
-// scrolls at 60, so any layer moved by a script judders.
-await test("no script moves the layers as the page scrolls", async () => {
-  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => {
-    window.moved = new Set();
-    new MutationObserver((ms) => ms.forEach((m) => moved.add(m.target.className))).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style"] });
-  });
-  for (let i = 0; i < 40; i++) {
-    await page.evaluate(() => window.lenis.scrollTo(scrollY + 60, { immediate: true, force: true }));
-    await page.waitForTimeout(20);
+// iPhones run page scripts about 15 times a second during a scroll, so anything a
+// script moves judders. With scripts stopped, the layers must still keep up.
+await test("the layers move with the scroll itself, not with a script, and never jump", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open({ viewport });
+    await page.evaluate(() => { window.lenis.destroy(); window.frame = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = () => 0; });
+    await page.waitForTimeout(100);
+    for (const [name, prev] of [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]]) {
+      const steps = await page.evaluate(async ([name, prev]) => {
+        const top = (s) => document.querySelector(s).getBoundingClientRect().top;
+        const start = top(`.lift--${name}`) + scrollY, out = [];
+        for (let y = Math.max(-60, -start); y < innerHeight; y += 20) {
+          scrollTo({ top: start + y, behavior: "instant" });
+          await new Promise((r) => frame(() => frame(() => frame(r))));
+          out.push({ body: top(`.lift--${name} .lift__body`), back: document.querySelector(`.lift--${prev} .lift__back`).getBoundingClientRect().bottom });
+        }
+        return out;
+      }, [name, prev]);
+      const moves = steps.slice(1).map((s, i) => ({ body: steps[i].body - s.body, back: steps[i].back - s.back }));
+      // The page moves 20px a step: contents rise a little slower, the backing sheet up to a third off that
+      if (moves.some((m) => m.body < 13 || m.body > 21)) bad.push(`${viewport.width}px ${name}: contents moved ${Math.round(Math.min(...moves.map((m) => m.body)))} to ${Math.round(Math.max(...moves.map((m) => m.body)))}px a step`);
+      if (moves.some((m) => m.back < 8 || m.back > 32)) bad.push(`${viewport.width}px ${name}: backing sheet moved ${Math.round(Math.min(...moves.map((m) => m.back)))} to ${Math.round(Math.max(...moves.map((m) => m.back)))}px a step`);
+    }
+    await ctx.close();
   }
-  const layers = await page.evaluate(() => [...moved].filter((c) => /lift/.test(c)));
-  assert(layers.length === 0, `a script restyles ${layers.join(", ")}`);
-  await ctx.close();
+  assert(bad.length === 0, bad.join("; "));
 });
 
 await test("menu links land on each heading, clear of the menu, from above and from below", async () => {
@@ -871,44 +892,27 @@ await test("menu links land on each heading, clear of the menu, from above and f
   assert(bad.length === 0, bad.join("; "));
 });
 
-await test("sections never jump: each moves with the page or lies still", async () => {
-  const bad = [];
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    const { page, ctx } = await open({ viewport });
-    for (const [name, prev] of JOINS) {
-      let last = null;
-      for (let share = 1.1; share > -0.1; share -= 0.05) {
-        await edgeTo(page, prev, share);
-        const r = await layersAt(page, name, prev);
-        if (last) for (const k of ["under", "back", "sheet"]) {
-          const step = last[k] - r[k];
-          if (step < -1 || step > r.y - last.y + 1) bad.push(`${viewport.width}px ${name} at ${share.toFixed(2)}: ${k} moves ${Math.round(step)}px while the page moves ${Math.round(r.y - last.y)}px`);
-        }
-        last = r;
-      }
-    }
-    await ctx.close();
-  }
-  assert(bad.length === 0, bad.slice(0, 10).join("; "));
-});
-
 // iPhones show the page behind the clock too, about 60px above where the page
 // thinks the screen starts, so a finished section must be clear of that strip.
 await test("phone: nothing of the last section is left behind the clock", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
   const bad = [];
-  const check = async (at, prev) => {
-    const y = await page.$eval(`.lift--${prev} .lift__back`, (e) => e.getBoundingClientRect().bottom);
-    if (y > -59) bad.push(`${at}: the section before still reaches ${Math.round(y)}px`);
-  };
-  for (const [id, prev] of [["audit", "hero"], ["build", "audit"], ["contact", "design"]]) {
+  for (const [id, name, prev] of [["audit", "audit", "hero"], ["build", "build", "audit"], ["contact", "contact", "design"]]) {
     await page.click(`.site-nav a[href="#${id}"]`);
     await page.waitForTimeout(1800);
-    await check(id, prev);
+    const r = await page.evaluate(([name, prev]) => {
+      const sheet = document.querySelector(`.lift--${name} .lift__sheet`), old = document.querySelector(`.lift--${prev}`);
+      const s = getComputedStyle(sheet);
+      return { left: old.querySelector(".lift__sheet").getBoundingClientRect().bottom, back: old.querySelector(".lift__back").getBoundingClientRect().bottom, fill: s.backgroundColor, above: s.boxShadow };
+    }, [name, prev]);
+    if (r.left > -100) bad.push(`${name}: the section before still reaches ${Math.round(r.left)}px`);
+    if (r.back > r.left) bad.push(`${name}: backing sheet is still there`);
+    if (!r.above.startsWith(r.fill)) bad.push(`${name}: the strip above is ${r.above}, not ${r.fill}`);
   }
   await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
   await page.waitForTimeout(300);
-  await check("foot of the page", "design");
+  const end = await page.$eval(".lift--design .lift__sheet", (e) => e.getBoundingClientRect().bottom);
+  if (end > -100) bad.push(`foot of the page: the section before still reaches ${Math.round(end)}px`);
   assert(bad.length === 0, bad.join("; "));
   await ctx.close();
 });
@@ -931,6 +935,14 @@ await test("tabbing never lands on something still covered", async () => {
     if (r.covered) hidden.push(r.name);
   }
   assert(hidden.length === 0, `covered when focused: ${hidden.join(", ")}`);
+  await ctx.close();
+});
+
+await test("layers keep still under reduced motion, and the page still uncovers", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await liftTo(page, "audit", 0.5);
+  const r = await page.evaluate(() => ({ moved: document.querySelector(".lift--audit .lift__body").getBoundingClientRect().top, under: document.querySelector(".lift--audit .lift__sheet").getBoundingClientRect().top }));
+  assert(Math.abs(r.moved) < 1 && Math.abs(r.under) < 1, `contents at ${r.moved}px, sheet at ${r.under}px`);
   await ctx.close();
 });
 

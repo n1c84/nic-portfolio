@@ -55,7 +55,8 @@
 
 <!-- Every section is a sheet lying under the one before it (css/lift.css) -->
 <div class="lift lift--hero">
-<div class="lift__sheet">
+<i class="lift__back" aria-hidden="true"></i>
+<div class="lift__sheet"><div class="lift__body">
 <header class="hero" data-active="Roberts Electrical">
   <!-- One stage: the work on show fills the background, the AI pitch sits
        over it, and the accent, glow and nav follow the project's colour
@@ -149,20 +150,20 @@
     </div>
   </div>
 </header>
-</div>
-<i class="lift__back" aria-hidden="true"></i>
+</div></div>
 </div>
 
 <main id="main">
 
 <div class="lift lift--audit">
-<div class="lift__sheet">
+<i class="lift__back" aria-hidden="true"></i>
+<div class="lift__sheet"><div class="lift__body">
 <section id="audit" class="audit">
   <div class="container">
     <p class="eyebrow" data-reveal>01 — Audit</p>
     <h2 class="audit__title" data-reveal>Know where AI helps <em>before you spend on it.</em></h2>
 
-    <div class="audit__show">
+    <div class="audit__show" data-lift style="--deep: 8lvh">
       <div class="audit__lead">
         <p class="audit__lede" data-reveal>For owners who know they should be using AI but aren't sure where to start. I look at how your business runs, then tell you where AI would save time or make money.</p>
         <ul class="audit__key" data-reveal>
@@ -172,7 +173,7 @@
         </ul>
       </div>
       <!-- An example week, sorted as the line passes (css/audit.css, js/audit.js) -->
-      <figure class="week" data-week>
+      <figure class="week" data-week data-lift style="--deep: 10lvh">
         <div class="week__grid" role="img" aria-label="Example working week. Quotes and invoices are marked do first. Emails, the rota and posts can wait. On-site work is left alone.">
           <div class="week__day"><b>Mon</b><div class="week__jobs"><span class="job job--first" style="--h:3;--at:0">Quotes</span><span class="job job--leave" style="--h:3;--at:3">On site</span><span class="job job--wait" style="--h:2;--at:6">Emails</span></div></div>
           <div class="week__day"><b>Tue</b><div class="week__jobs"><span class="job job--leave" style="--h:5;--at:0">On site</span><span class="job job--first" style="--h:3;--at:5">Invoices</span></div></div>
@@ -210,12 +211,12 @@
     </ol>
   </div>
 </section>
-</div>
-<i class="lift__back" aria-hidden="true"></i>
+</div></div>
 </div>
 
 <div class="lift lift--build">
-<div class="lift__sheet">
+<i class="lift__back" aria-hidden="true"></i>
+<div class="lift__sheet"><div class="lift__body">
 <section id="build" class="build">
   <div class="container">
     <div class="build__intro">
@@ -224,7 +225,7 @@
       <p class="build__lede" data-reveal>Most small businesses don't need a big AI project. They need the quote that takes an hour to take a minute. Once an audit has found the jobs that eat your week, I teach you to take them on with AI. If you'd rather hand them over, I build the tool and make it look like it belongs to your brand.</p>
     </div>
 
-    <ol class="services">
+    <ol class="services" data-lift style="--deep: 12lvh">
       <li class="service" data-reveal>
         <svg class="icon service__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.2c0 4-3.8 7.2-8.5 7.2a10 10 0 0 1-3-.45L4 20l1.3-3.7a6.6 6.6 0 0 1-1.8-4.5" /><path d="M3.5 11.8C3.5 7.6 7 4.5 11 4.3" /><path d="M17.5 2.5c.35 2 1.5 3.15 3.5 3.5-2 .35-3.15 1.5-3.5 3.5-.35-2-1.5-3.15-3.5-3.5 2-.35 3.15-1.5 3.5-3.5Z" /><path d="M8.3 11.7h.01M12 11.7h.01M15.7 11.7h.01" /></svg>
         <h3 class="service__name">Custom AI assistants</h3>
@@ -298,12 +299,12 @@
     </div>
   </div>
 </section>
-</div>
-<i class="lift__back" aria-hidden="true"></i>
+</div></div>
 </div>
 
 <div class="lift lift--design">
-<div class="lift__sheet">
+<i class="lift__back" aria-hidden="true"></i>
+<div class="lift__sheet"><div class="lift__body">
 <section class="statement">
   <div class="container">
     <p class="statement__text" data-words>I design brands that look considered and websites that convert. Ten years of typography, hierarchy and restraint — applied to businesses that deserve to look bigger than they are.</p>
@@ -600,18 +601,17 @@
     </div>
   </div>
 </section>
-</div>
-<i class="lift__back" aria-hidden="true"></i>
+</div></div>
 </div>
 
 <div class="lift lift--contact">
-<div class="lift__sheet">
+<div class="lift__sheet"><div class="lift__body">
 <section id="contact" class="contact">
   <div class="container">
     <p class="eyebrow" data-reveal>Get in touch</p>
     <h2 class="contact__title" data-reveal>Got a project? Let's make it <em>look right.</em></h2>
     <p class="contact__lede" data-reveal>Start with an audit, a design project or just a question.</p>
-    <div class="contact__links" data-reveal>
+    <div class="contact__links" data-reveal data-lift style="--deep: 10lvh">
       <a class="contact__link" href="mailto:nic.designer@icloud.com">nic.designer@icloud.com</a>
       <p class="contact__handle">Find me on WhatsApp — <a href="https://wa.me/n1c84" target="_blank" rel="noopener" aria-label="Message @n1c84 on WhatsApp (opens in a new tab)">@n1c84</a></p>
     </div>
@@ -622,7 +622,7 @@
   <span>© <span id="year"></span> Nic Whitby</span>
   <span>Oswestry, Shropshire, UK</span>
 </footer>
-</div>
+</div></div>
 </div>
 
 </main>

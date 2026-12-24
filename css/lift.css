@@ -1,65 +1,68 @@
 /* ============================================================
    Lift away: each section is a solid sheet lying on top of the next.
-   At its end it lifts off. A backing sheet stays behind for a moment, then
-   follows, and the next section lies still underneath until the edge
-   reaches it.
-
-   All of it is position: sticky. Nothing is moved by a script, because
-   iPhones run scripts at as little as 15 frames a second on a low battery
-   while the page itself scrolls at 60 or more, which shows as judder.
+   At its end it lifts off, with a thinner backing sheet trailing behind
+   it, and the next section rises into place underneath.
+   The next sheet is held still by position: sticky and its contents rise at
+   their own speeds with scroll-driven animations. The browser runs both along
+   with the scroll itself. Nothing may be moved by a script here: iPhones run
+   page scripts about 15 times a second during a scroll, which judders.
    ============================================================ */
-:root {
-  --edge: clamp(26px, 3.4vw, 48px); /* rounded corners */
-  --rest: 50; /* % down the screen where the next section lies still */
-  --trail: 5.5rem; /* how much of the backing sheet shows */
-  --under: 0px;
-  --clock: 0px;
-}
-/* Phones and tablets show the page behind the clock and the toolbar as well */
-@media (max-width: 1000px), (pointer: coarse) {
-  :root { --rest: 54; --under: 3rem; --clock: 3.75rem; --trail: 6.5rem; }
-}
-.lift {
-  --hold: calc((100 - var(--rest)) * 1vh);
-  position: relative;
-  z-index: 9;
-  display: flex;
-  flex-direction: column;
-  pointer-events: none;
-}
-@supports (height: 1lvh) { .lift { --hold: calc((100 - var(--rest)) * 1lvh); } }
+:root { --clear: 0px; }
+/* Phones and tablets show the page behind the clock, above the top of the screen
+   as the page knows it, so a sheet lifts this much further to be out of sight. */
+@media (max-width: 1000px), (pointer: coarse) { :root { --clear: 7.5rem; } }
+.lift { --edge: clamp(26px, 3.4vw, 48px); position: relative; z-index: 9; pointer-events: none; }
 .lift--audit { z-index: 8; }
 .lift--build { z-index: 7; }
 .lift--design { z-index: 6; }
 .lift--contact { z-index: 5; }
+.lift__sheet { position: relative; z-index: 1; overflow: hidden; overflow: clip; border-radius: 0 0 var(--edge) var(--edge); background: var(--bg); pointer-events: auto; }
+/* Nothing in Audit reaches its corners. Clipping them too leaves see-through holes
+   there in Chrome, because its contents move on a layer of their own. */
+.lift--audit .lift__sheet { background: var(--accent); overflow: visible; }
+.lift--audit .audit { border-radius: 0 0 var(--edge) var(--edge); }
 
-.lift__sheet { position: relative; z-index: 1; margin-bottom: var(--trail); border-radius: 0 0 var(--edge) var(--edge); background: var(--bg); pointer-events: auto; }
-.lift--audit .lift__sheet { background: var(--accent); }
-.lift__sheet > .audit, .lift__sheet > .contact { background: none; }
-/* Only these two have pictures or colour running into the corners */
-.lift--hero .lift__sheet, .lift--design .lift__sheet { overflow: hidden; overflow: clip; }
+/* Everything after the hero starts one screen early, under the sheet before it,
+   and stays put for that screen while it is uncovered. */
+main .lift { margin-top: -100vh; margin-top: -100lvh; }
+main .lift::after { content: ""; display: block; height: calc(100vh + var(--clear)); height: calc(100lvh + var(--clear)); }
+/* The shadow is a solid block of the sheet's own colour, filling the strip behind the clock */
+main .lift__sheet { position: sticky; top: 0; box-shadow: 0 calc(var(--clear) * -1) 0 var(--bg); }
+main .lift--audit .lift__sheet { box-shadow: 0 calc(var(--clear) * -1) 0 var(--accent); }
+/* A plain jump to a section counts that screen too */
+#audit, #build, #contact { scroll-margin-top: calc(-100lvh - var(--clear) - 6rem); }
+#work { scroll-margin-top: calc(-100lvh - var(--clear)); }
 
-/* Each section starts early, under the end of the one before it, and lies
-   still until that edge has come up to meet it. It keeps its top tucked
-   under the rounded corners. */
-main .lift { margin-top: calc((var(--hold) + var(--edge)) * -1); }
-main .lift__sheet { position: sticky; top: calc(var(--rest) * 1vh - var(--edge)); padding-top: calc(var(--edge) + var(--clock)); }
-@supports (height: 1lvh) { main .lift__sheet { top: calc(var(--rest) * 1lvh - var(--edge)); } }
-
-/* The backing sheet waits at the foot of the screen until the gap above it has
-   opened, then follows the edge up */
-.lift__back { --tall: calc(40vh + var(--trail)); position: sticky; bottom: calc(var(--under) * -1); z-index: 0; flex: none; height: var(--tall); margin-top: calc(var(--tall) * -1); border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
-main .lift__back { margin-top: calc(var(--hold) - var(--tall)); }
+/* The backing sheet: a solid second layer that trails the edge */
+.lift__back { position: absolute; left: 0; right: 0; bottom: 2px; height: 60vh; border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
 .lift--build .lift__back { background: #12356b; }
 .lift--design .lift__back { background: var(--accent); }
 
-/* A plain jump to a section lands with the edge before it just out of sight */
-#audit, #build, #contact { scroll-margin-top: calc((var(--hold) + 6rem) * -1); }
-
-/* Same space above its first line as the other sections, so it clears the menu */
-.lift--design .statement { padding-top: var(--section); }
 .about { border-bottom: 0; }
-/* The last screen is tall enough to fill the strip behind the clock too */
-.lift--contact .lift__sheet { display: flex; flex-direction: column; min-height: calc(100vh + var(--edge) + var(--clock) * 2); min-height: calc(100lvh + var(--edge) + var(--clock) * 2); margin-bottom: 0; border-radius: 0; }
-.lift--contact::after { content: ""; flex: none; height: var(--hold); }
+.lift--contact .lift__sheet { border-radius: 0; }
+.lift--contact .lift__body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100lvh; }
 .lift--contact .contact { flex: 1; display: grid; align-items: center; }
+
+/* ---------- The depth ----------
+   Each layer has a timeline of its own passing up the screen. The next sheet
+   shows once the bottom of a layer comes within one screen of the top.
+   --rise: how far below its place the next section starts
+   --trail: how far the backing sheet falls behind, at most
+   html.lift-on comes from js/lift.js, which takes it off while the page is measured. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+    .lift { --rise: 78lvh; --trail: 9lvh; view-timeline: --lift block; view-timeline-inset: 0; }
+
+    .lift-on main .lift__body { animation: lift-rise linear backwards; animation-timeline: --lift; animation-range: exit-crossing 0% exit-crossing calc(100lvh + var(--clear)); }
+    .lift-on main [data-lift] { animation: lift-deep linear backwards; animation-timeline: --lift; animation-range: exit-crossing 0% exit-crossing calc(100lvh + var(--clear)); }
+    /* Falls behind, then catches up before the edge reaches the menu */
+    .lift-on .lift__back { animation: lift-trail linear; animation-timeline: --lift; animation-range: exit-crossing calc(100% - 100lvh) exit-crossing calc(100% - 16lvh); }
+  }
+}
+@keyframes lift-rise { from { transform: translate3d(0, var(--rise), 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes lift-deep { from { translate: 0 var(--deep); } to { translate: 0 0; } }
+@keyframes lift-trail {
+  0% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  50% { transform: translate3d(0, var(--trail), 0); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  100% { transform: translate3d(0, 0, 0); }
+}

@@ -9,9 +9,11 @@
     const box = week.getBoundingClientRect();
     const seen = Math.min(box.bottom, innerHeight) - Math.max(box.top, window.lift ? window.lift.top(week) : 0);
     if (seen < box.height * 0.45) return;
-    removeEventListener("scroll", look);
+    removeEventListener("scroll", soon);
     week.classList.add("is-run");
   }
-  addEventListener("scroll", look, { passive: true });
+  // A frame later, when the layers have caught up with the scroll
+  const soon = () => requestAnimationFrame(look);
+  addEventListener("scroll", soon, { passive: true });
   look();
 })();
