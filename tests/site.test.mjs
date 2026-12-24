@@ -962,12 +962,33 @@ await test("each Build icon sits on the same line as its title", async () => {
   assert(bad.length === 0, bad.join("; "));
 });
 
+// Chromium leaves out the rules meant for iPhones; this switches them on
+const asIphone = async (page) => {
+  const css = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href && s.href.startsWith(location.origin)).flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && r.conditionText.includes("touch-callout")).map((r) => [...r.cssRules].map((x) => x.cssText).join("")).join(""));
+  assert(css.includes("toolbar-tint"), "iPhone rules not found");
+  await page.addStyleTag({ content: css });
+  await page.waitForTimeout(500); // the smooth scroller re-measures the page
+};
+
+// Measured on Nic's phone: the expanded toolbar covers about 56px of the page there
+await test("iPhone: the footer sits clear of Safari's toolbar at the bottom of the page", async () => {
+  for (const [width, height] of [[320, 568], [402, 760], [402, 860]]) {
+    const { page, ctx } = await open({ viewport: { width, height } });
+    await asIphone(page);
+    await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight * 2, { immediate: true, force: true }));
+    await page.waitForTimeout(400);
+    const room = await page.evaluate(() => innerHeight - Math.max(...[...document.querySelectorAll(".site-footer span")].map((e) => e.getBoundingClientRect().bottom)));
+    assert(room >= 56 + 24 && room < 160, `${width}x${height}: footer text ends ${Math.round(room)}px above the bottom`);
+    await ctx.close();
+  }
+});
+
 // Safari on iPhone colours its toolbar area from the topmost thing fixed to the
-// bottom edge. Chromium leaves the strip out, so switch it on to check it.
+// bottom edge.
 await test("iPhone: the strip Safari colours its toolbar from is the page's black everywhere", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
-  const css = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href && s.href.startsWith(location.origin)).flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && r.conditionText.includes("touch-callout")).map((r) => [...r.cssRules].map((x) => x.cssText).join("")).join(""));
-  await page.addStyleTag({ content: css + ".toolbar-tint{pointer-events:auto!important}" });
+  await asIphone(page);
+  await page.addStyleTag({ content: ".toolbar-tint{pointer-events:auto!important}" });
   const bad = [];
   for (let share = 0; share <= 1; share += 0.1) {
     await page.evaluate((s) => window.lenis.scrollTo((document.documentElement.scrollHeight - innerHeight) * s, { immediate: true, force: true }), share);

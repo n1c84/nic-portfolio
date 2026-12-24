@@ -312,6 +312,8 @@ html:not(.js) .hero .hero-slide:first-child {
 .toolbar-tint { display: none; }
 @supports (-webkit-touch-callout: none) {
   .toolbar-tint { display: block; position: fixed; z-index: 2147483647; left: 0; right: 0; bottom: 0; height: 12px; background: var(--bg); pointer-events: none; }
+  /* At the foot of the page the expanded toolbar covers the last 56px or so */
+  .site-footer { padding-bottom: 6.5rem; }
 }
 /* Netlify's bar on previews is fixed there too, so without this a preview
    would show a different colour from the live site */
