@@ -946,6 +946,39 @@ await test("layers keep still under reduced motion, and the page still uncovers"
   await ctx.close();
 });
 
+await test("each Build icon sits on the same line as its title", async () => {
+  const bad = [];
+  for (const width of [320, 390, 820, 1000, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 850 } });
+    const off = await page.evaluate(() => [...document.querySelectorAll(".steps li, .service")].flatMap((li) => {
+      const icon = li.querySelector(".icon, svg").getBoundingClientRect(), title = li.querySelector("span, h3");
+      const range = document.createRange(); range.selectNodeContents(title);
+      const first = range.getClientRects()[0], gap = Math.abs((icon.top + icon.bottom) / 2 - (first.top + first.bottom) / 2);
+      return gap < 14 && icon.right <= first.left ? [] : [`${title.textContent} (${Math.round(gap)}px)`];
+    }));
+    if (off.length) bad.push(`${width}px: ${off.join(", ")}`);
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+// Safari on iPhone colours its toolbar area from the topmost thing fixed to the
+// bottom edge. Chromium leaves the strip out, so switch it on to check it.
+await test("iPhone: the strip Safari colours its toolbar from is the page's black everywhere", async () => {
+  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
+  const css = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href && s.href.startsWith(location.origin)).flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && r.conditionText.includes("touch-callout")).map((r) => [...r.cssRules].map((x) => x.cssText).join("")).join(""));
+  await page.addStyleTag({ content: css + ".toolbar-tint{pointer-events:auto!important}" });
+  const bad = [];
+  for (let share = 0; share <= 1; share += 0.1) {
+    await page.evaluate((s) => window.lenis.scrollTo((document.documentElement.scrollHeight - innerHeight) * s, { immediate: true, force: true }), share);
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight - 4), b = e.getBoundingClientRect(); return { name: e.className, colour: getComputedStyle(e).backgroundColor, wide: b.width === innerWidth, tall: b.height }; });
+    if (r.colour !== "rgb(11, 11, 13)" || !r.wide || r.tall <= 10) bad.push(`${Math.round(share * 100)}% down: ${r.name} ${r.colour}`);
+  }
+  assert(bad.length === 0, bad.join("; "));
+  await ctx.close();
+});
+
 await test("Get in touch has no CV request link", async () => {
   const { page, ctx } = await open();
   assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");

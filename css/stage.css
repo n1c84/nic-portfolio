@@ -306,6 +306,17 @@ html:not(.js) .hero .hero-slide:first-child {
   display: none;
 }
 
+/* Safari on iPhone takes the colour behind its toolbar from whatever is fixed to
+   the bottom of the screen, and could pick up the gold button. This strip is on
+   top there, so it stays the page's own black. Over 10px, or Safari ignores it. */
+.toolbar-tint { display: none; }
+@supports (-webkit-touch-callout: none) {
+  .toolbar-tint { display: block; position: fixed; z-index: 2147483647; left: 0; right: 0; bottom: 0; height: 12px; background: var(--bg); pointer-events: none; }
+}
+/* Netlify's bar on previews is fixed there too, so without this a preview
+   would show a different colour from the live site */
+div[data-netlify-deploy-id] { display: none !important; }
+
 /* ---- Tablets and phones ---- */
 
 @media (max-width: 1000px) {
