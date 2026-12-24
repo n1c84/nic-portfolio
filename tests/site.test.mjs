@@ -1006,6 +1006,57 @@ await test("the backing sheet can never show behind the headline", async () => {
   await ctx.close();
 });
 
+// One size for each kind of gap (css/spacing.css), measured on the page
+await test("the same kind of gap is the same size in every section, project and About", async () => {
+  const bad = [];
+  for (const width of [390, 820, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    const kinds = await page.evaluate(async (width) => {
+      const all = (s) => [...document.querySelectorAll(s)], box = (e) => e.getBoundingClientRect(), out = {};
+      const add = (kind, name, size) => (out[kind] ??= []).push([name, Math.round(size)]);
+      const below = (kind, pairs) => pairs.forEach(([a, b]) => all(a).forEach((e, i) => add(kind, `${a} to ${b}`, box(all(b)[i]).top - box(e).bottom)));
+      const phone = width < 700;
+      add("section edge", "Audit top", box(all("#audit .eyebrow")[0]).top - box(all("#audit")[0]).top);
+      add("section edge", "Build top", box(all("#build .eyebrow")[0]).top - box(all("#build")[0]).top);
+      add("section edge", "statement top", box(all(".statement__text")[0]).top - box(all(".statement")[0]).top);
+      for (const [s, last] of [["#audit", ".audit__how"], ["#build", ".build-cta"], [".statement", ".statement__text"]]) add("section edge", `${s} bottom`, box(all(s)[0]).bottom - box(all(last)[0]).bottom);
+      below("part to part", [[".audit__show", ".audit__offer"], [".audit__offer", ".audit__how"], [".build__intro", ".services"], [".services", ".case"], [".case", ".steps"], [".steps", ".build-cta"]]);
+      below("label to heading", [[".hero__label", ".hero__title"], ["#audit .eyebrow", ".audit__title"], ["#build .eyebrow", ".build__title"], [".case__kicker", ".case__title"], ["#work .eyebrow", "#work h2"], ["#contact .eyebrow", ".contact__title"]]);
+      below("heading to paragraph to button", [[".hero__title", ".hero__sub"], [".hero__sub", ".hero__actions"], [".audit__lede", ".audit__key"], [".audit__price", ".audit__price + .btn"], [".case__title", ".case__title + p"], [".case__title + p", ".case__list"], [".build-cta__title", ".build-cta p"], [".build-cta p", ".build-cta .btn"], [".contact__title", ".contact__lede"], [".contact__lede", ".contact__links"]]);
+      if (phone) below("heading to paragraph to button", [[".audit__title", ".audit__lede"], [".build__title", ".build__lede"], ["#work h2", ".section-head p:not(.eyebrow)"]]);
+      below("title to text", [[".audit__how h3", ".audit__how p"], [".steps span", ".steps p"]]);
+      if (phone) below("title to text", [[".service__name", ".service__desc"]]);
+      for (const [row, title] of [[".audit__how li", "h3"], [".steps li", "span"], [".service", "h3"]]) for (const li of all(row)) {
+        const text = document.createRange(); text.selectNodeContents(li.querySelector(title));
+        add("icon to title", row, text.getClientRects()[0].left - box(li.querySelector("svg")).right);
+        add("line to title", row, box(li.querySelector(title)).top - box(li).top - parseFloat(getComputedStyle(li).borderTopWidth));
+      }
+      const show = async (s) => { document.querySelector(`${s} .fold__bar`).click(); await new Promise((r) => setTimeout(r, 300)); };
+      await show("#about");
+      below("heading to paragraph to button", [[".about__lede", ".about__body"], [".about__body", ".about__stats"]]);
+      below("label to heading", [[".skills-heading", ".skills-list"]]);
+      below("title to text", [[".skills-list h4", ".skills-list p"], [".about__stats strong", ".about__stats span"]]);
+      add("part to part", "About bottom", box(all(".about")[0]).bottom - box(all(".about__grid > div")[1]).bottom);
+      for (const { id } of all(".poster")) {
+        const s = `#${id}`; await show(s);
+        below("label to heading", [[`${s} .poster__name`, `${s} .poster__meta`]]);
+        below("heading to paragraph to button", [[`${s} .poster__meta`, `${s} .poster__stat`]]);
+        below("part to part", [[`${s} .poster__stat`, `${s} .poster__work`], [`${s} .poster__work`, `${s} .poster__foot`]]);
+        below("title to text", [[`${s} .poster__foot h4`, `${s} .poster__foot h4 + *`]]);
+        add("part to part", `${s} bottom`, box(all(s)[0]).bottom - box(all(`${s} .poster__foot`)[0]).bottom);
+      }
+      return out;
+    }, width);
+    for (const [kind, gaps] of Object.entries(kinds)) {
+      const sizes = gaps.map((g) => g[1]), usual = sizes.slice().sort((a, b) => a - b)[sizes.length >> 1];
+      const odd = gaps.filter((g) => Math.abs(g[1] - usual) > 2);
+      if (odd.length) bad.push(`${width}px ${kind} is ${usual}px but ${odd.map((g) => `${g[0]} is ${g[1]}`).join(", ")}`);
+    }
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
 await test("Get in touch has no CV request link", async () => {
   const { page, ctx } = await open();
   assert(await page.locator("#contact a", { hasText: /CV/ }).count() === 0, "CV request link is still there");
