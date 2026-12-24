@@ -1025,7 +1025,7 @@ section {
   --hero-accent: var(--accent);
   --hero-ease: cubic-bezier(0.65, 0, 0.35, 1);
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--svh, 100svh);
   display: grid;
   grid-template-rows: 1fr auto;
   justify-content: stretch;

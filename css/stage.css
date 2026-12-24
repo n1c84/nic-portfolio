@@ -25,7 +25,7 @@
   isolation: isolate;
   overflow: hidden;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--svh, 100svh);
 }
 
 /* ---- The work, full bleed ---- */
@@ -143,7 +143,7 @@ html:not(.js) .hero .hero-slide:first-child {
   row-gap: 0;
   max-width: 1640px;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--svh, 100svh);
   margin: 0 auto;
   padding: 7.5rem var(--gutter) 3.5rem;
 }
@@ -306,17 +306,12 @@ html:not(.js) .hero .hero-slide:first-child {
   display: none;
 }
 
-/* Safari on iPhone takes the colour behind its toolbar from whatever is fixed to
-   the bottom of the screen, and could pick up the gold button. This strip is on
-   top there, so it stays the page's own black. Over 10px, or Safari ignores it. */
-.toolbar-tint { display: none; }
+/* At the foot of the page Safari's expanded toolbar covers the last 56px or so */
 @supports (-webkit-touch-callout: none) {
-  .toolbar-tint { display: block; position: fixed; z-index: 2147483647; left: 0; right: 0; bottom: 0; height: 12px; background: var(--bg); pointer-events: none; }
-  /* At the foot of the page the expanded toolbar covers the last 56px or so */
   .site-footer { padding-bottom: 6.5rem; }
 }
-/* Netlify's bar on previews is fixed there too, so without this a preview
-   would show a different colour from the live site */
+/* Netlify's bar on previews: Safari colours the area behind its toolbar from it,
+   which the live site never shows */
 div[data-netlify-deploy-id] { display: none !important; }
 
 /* ---- Tablets and phones ---- */
@@ -339,7 +334,7 @@ div[data-netlify-deploy-id] { display: none !important; }
   .hero__shade {
     bottom: auto;
     height: 100vh;
-    height: 100svh;
+    height: var(--svh, 100svh);
     background:
       linear-gradient(to bottom, rgba(11, 11, 13, 0.55) 0%, rgba(11, 11, 13, 0.1) 18%, rgba(11, 11, 13, 0.2) 38%, var(--bg) 62%),
       radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 3px 3px;
@@ -354,7 +349,7 @@ div[data-netlify-deploy-id] { display: none !important; }
     flex-direction: column;
     justify-content: flex-end;
     gap: 1.75rem;
-    min-height: calc(100svh - 6.5rem);
+    min-height: calc(var(--svh, 100svh) - 6.5rem);
     padding-bottom: 1.75rem;
   }
   .hero__work {

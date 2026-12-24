@@ -36,7 +36,7 @@ async function test(name, fn) {
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 async function open(opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, reducedMotion: opts.reducedMotion || "no-preference" });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, reducedMotion: opts.reducedMotion || "no-preference", hasTouch: !!opts.isMobile, isMobile: !!opts.isMobile });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -965,7 +965,7 @@ await test("each Build icon sits on the same line as its title", async () => {
 // Chromium leaves out the rules meant for iPhones; this switches them on
 const asIphone = async (page) => {
   const css = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href && s.href.startsWith(location.origin)).flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && r.conditionText.includes("touch-callout")).map((r) => [...r.cssRules].map((x) => x.cssText).join("")).join(""));
-  assert(css.includes("toolbar-tint"), "iPhone rules not found");
+  assert(css.includes("site-footer"), "iPhone rules not found");
   await page.addStyleTag({ content: css });
   await page.waitForTimeout(500); // the smooth scroller re-measures the page
 };
@@ -983,20 +983,26 @@ await test("iPhone: the footer sits clear of Safari's toolbar at the bottom of t
   }
 });
 
-// Safari on iPhone colours its toolbar area from the topmost thing fixed to the
-// bottom edge.
-await test("iPhone: the strip Safari colours its toolbar from is the page's black everywhere", async () => {
-  const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
-  await asIphone(page);
-  await page.addStyleTag({ content: ".toolbar-tint{pointer-events:auto!important}" });
-  const bad = [];
-  for (let share = 0; share <= 1; share += 0.1) {
-    await page.evaluate((s) => window.lenis.scrollTo((document.documentElement.scrollHeight - innerHeight) * s, { immediate: true, force: true }), share);
-    await page.waitForTimeout(150);
-    const r = await page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight - 4), b = e.getBoundingClientRect(); return { name: e.className, colour: getComputedStyle(e).backgroundColor, wide: b.width === innerWidth, tall: b.height }; });
-    if (r.colour !== "rgb(11, 11, 13)" || !r.wide || r.tall <= 10) bad.push(`${Math.round(share * 100)}% down: ${r.name} ${r.colour}`);
-  }
-  assert(bad.length === 0, bad.join("; "));
+// Safari can change the screen height as its toolbar shrinks and grows. In a
+// recording that threw the headline 20px up and down in the middle of a scroll.
+await test("phone: the hero keeps still when the browser's toolbar shrinks and grows", async () => {
+  const { page, ctx } = await open({ viewport: { width: 420, height: 760 }, isMobile: true });
+  const spots = () => page.evaluate(() => [".hero__title", ".hero__cap-name", ".hero .btn--accent"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)).join());
+  const before = await spots();
+  await page.setViewportSize({ width: 420, height: 800 });
+  await page.waitForTimeout(500);
+  assert(await spots() === before, `moved from ${before} to ${await spots()}`);
+  // Turning the phone still fits the hero to the new screen
+  await page.setViewportSize({ width: 800, height: 420 });
+  await page.waitForTimeout(500);
+  assert(await page.$eval(".hero", (h) => h.style.getPropertyValue("--svh")) === "420px", "hero does not refit when the phone turns");
+  await ctx.close();
+});
+
+await test("the backing sheet can never show behind the headline", async () => {
+  const { page, ctx } = await open({ viewport: { width: 420, height: 860 } });
+  const r = await page.evaluate(() => ({ tall: document.querySelector(".lift--hero .lift__back").offsetHeight / innerHeight, own: getComputedStyle(document.querySelector(".lift--hero .lift__sheet")).willChange }));
+  assert(r.tall < 0.2 && r.own === "transform", `backing sheet is ${Math.round(r.tall * 100)}% of the screen, hero layer "${r.own}"`);
   await ctx.close();
 });
 

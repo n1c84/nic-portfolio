@@ -34,7 +34,10 @@ main .lift--audit .lift__sheet { box-shadow: 0 calc(var(--clear) * -1) 0 var(--a
 #work { scroll-margin-top: calc(-100lvh - var(--clear)); }
 
 /* The backing sheet: a solid second layer that trails the edge */
-.lift__back { position: absolute; left: 0; right: 0; bottom: 2px; height: 60vh; border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
+.lift__back { position: absolute; left: 0; right: 0; bottom: 2px; height: calc(9vh + var(--edge) * 2); border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
+/* Always layers of their own. Left to itself Safari makes them as the lift starts,
+   and for a moment paints the backing sheet over the hero. */
+.lift--hero .lift__sheet, .lift__back { will-change: transform; }
 .lift--build .lift__back { background: #12356b; }
 .lift--design .lift__back { background: var(--accent); }
 
