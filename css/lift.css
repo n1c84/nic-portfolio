@@ -2,8 +2,10 @@
    Lift away: each section is a solid sheet lying on top of the next.
    At its end it lifts off, with a thinner backing sheet trailing behind
    it, and the next section rises into place underneath.
-   The next sheet is held still by position: sticky, so nothing judders
-   under a finger; js/lift.js moves its contents at their own speeds.
+   The next sheet is held still by position: sticky and its contents rise at
+   their own speeds with scroll-driven animations. The browser runs both along
+   with the scroll itself. Nothing may be moved by a script here: iPhones run
+   page scripts about 15 times a second during a scroll, which judders.
    ============================================================ */
 :root { --clear: 0px; }
 /* Phones and tablets show the page behind the clock, above the top of the screen
@@ -15,7 +17,10 @@
 .lift--design { z-index: 6; }
 .lift--contact { z-index: 5; }
 .lift__sheet { position: relative; z-index: 1; overflow: hidden; overflow: clip; border-radius: 0 0 var(--edge) var(--edge); background: var(--bg); pointer-events: auto; }
-.lift--audit .lift__sheet { background: var(--accent); }
+/* Nothing in Audit reaches its corners. Clipping them too leaves see-through holes
+   there in Chrome, because its contents move on a layer of their own. */
+.lift--audit .lift__sheet { background: var(--accent); overflow: visible; }
+.lift--audit .audit { border-radius: 0 0 var(--edge) var(--edge); }
 
 /* Everything after the hero starts one screen early, under the sheet before it,
    and stays put for that screen while it is uncovered. */
@@ -29,7 +34,10 @@ main .lift--audit .lift__sheet { box-shadow: 0 calc(var(--clear) * -1) 0 var(--a
 #work { scroll-margin-top: calc(-100lvh - var(--clear)); }
 
 /* The backing sheet: a solid second layer that trails the edge */
-.lift__back { position: absolute; left: 0; right: 0; bottom: 0; height: 60vh; visibility: hidden; border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
+.lift__back { position: absolute; left: 0; right: 0; bottom: 2px; height: calc(9vh + var(--edge) * 2); border-radius: 0 0 var(--edge) var(--edge); background: #6b5426; }
+/* Always layers of their own. Left to itself Safari makes them as the lift starts,
+   and for a moment paints the backing sheet over the hero. */
+.lift--hero .lift__sheet, .lift__back { will-change: transform; }
 .lift--build .lift__back { background: #12356b; }
 .lift--design .lift__back { background: var(--accent); }
 
@@ -37,3 +45,27 @@ main .lift--audit .lift__sheet { box-shadow: 0 calc(var(--clear) * -1) 0 var(--a
 .lift--contact .lift__sheet { border-radius: 0; }
 .lift--contact .lift__body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100lvh; }
 .lift--contact .contact { flex: 1; display: grid; align-items: center; }
+
+/* ---------- The depth ----------
+   Each layer has a timeline of its own passing up the screen. The next sheet
+   shows once the bottom of a layer comes within one screen of the top.
+   --rise: how far below its place the next section starts
+   --trail: how far the backing sheet falls behind, at most
+   html.lift-on comes from js/lift.js, which takes it off while the page is measured. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+    .lift { --rise: 78lvh; --trail: 9lvh; view-timeline: --lift block; view-timeline-inset: 0; }
+
+    .lift-on main .lift__body { animation: lift-rise linear backwards; animation-timeline: --lift; animation-range: exit-crossing 0% exit-crossing calc(100lvh + var(--clear)); }
+    .lift-on main [data-lift] { animation: lift-deep linear backwards; animation-timeline: --lift; animation-range: exit-crossing 0% exit-crossing calc(100lvh + var(--clear)); }
+    /* Falls behind, then catches up before the edge reaches the menu */
+    .lift-on .lift__back { animation: lift-trail linear; animation-timeline: --lift; animation-range: exit-crossing calc(100% - 100lvh) exit-crossing calc(100% - 16lvh); }
+  }
+}
+@keyframes lift-rise { from { transform: translate3d(0, var(--rise), 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes lift-deep { from { translate: 0 var(--deep); } to { translate: 0 0; } }
+@keyframes lift-trail {
+  0% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  50% { transform: translate3d(0, var(--trail), 0); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  100% { transform: translate3d(0, 0, 0); }
+}

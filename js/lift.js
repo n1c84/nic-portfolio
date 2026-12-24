@@ -1,22 +1,12 @@
-// Lift away: moves the layers while one section lifts off the next.
-// css/lift.css does the holding and covering, so without JavaScript or under
-// reduced motion the sheets still lift, just without the extra depth.
+// Lift away: one section lifts off the next. css/lift.css does all the moving,
+// so the browser can keep it in step with the scroll. This file switches the
+// depth on, tells the other scripts where things are, and lands section links.
+// Without it, or under reduced motion, the sheets still lift, just flatter.
 window.lift = (() => {
-  const RISE = 0.78; // of a screen: how far below its place the next section starts
-  const TRAIL = 0.09; // of a screen: how far the backing sheet falls behind, at most
-  const TUCKED = 0.84; // of a screen: how far the edge has gone when the backing sheet has caught up
   const HOMES = ["audit", "build", "work", "contact"];
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const layers = [...document.querySelectorAll(".lift")].map((el, i, all) => {
-    const back = document.createElement("i");
-    if (i < all.length - 1) {
-      back.className = "lift__back";
-      back.setAttribute("aria-hidden", "true");
-      el.prepend(back);
-    }
-    return { el, back, sheet: el.querySelector(".lift__sheet"), body: el.querySelector(".lift__body"), deep: [...el.querySelectorAll("[data-lift]")] };
-  });
+  const layers = [...document.querySelectorAll(".lift")].map((el) => ({ el, sheet: el.querySelector(".lift__sheet"), body: el.querySelector(".lift__body") }));
   // The hold is 100lvh, which on phones is taller than innerHeight while the toolbar shows
   const ruler = document.createElement("div");
   ruler.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
@@ -46,45 +36,20 @@ window.lift = (() => {
   function from(node, side, percent, later = 0) {
     const i = layerOf(node);
     if (i < 1) return `${side} ${percent}%`;
-    const first = !later && rectTop(node) - rectTop(layers[i].sheet) < vh; // uncovered during the lift
+    const first = !later && rectTop(node) - rectTop(layers[i].body) < vh; // uncovered during the lift
     return `${side}+=${Math.round(hold() + vh * later)} ${first ? 110 : percent}%`;
   }
 
-  /* ---------- Moving the layers ---------- */
-  let queued = false;
-  function clear() {
-    layers.forEach((l) => {
-      l.body.style.transform = l.back.style.transform = "";
-      l.deep.forEach((d) => { d.style.translate = ""; });
-    });
-  }
-  function draw() {
-    queued = false;
-    if (still) return;
-    const span = hold(); // read first, then write
-    const gone = layers.map((l, i) => (i ? Math.min(1, Math.max(0, (vh - edge(i)) / span)) : 1));
-    layers.forEach((l, i) => {
-      // Contents only carry a transform while the lift is under way
-      const left = gone[i] > 0 && gone[i] < 1 ? 1 - gone[i] : 0;
-      l.body.style.transform = left ? `translate3d(0, ${(left * RISE * vh).toFixed(1)}px, 0)` : "";
-      l.deep.forEach((d) => { d.style.translate = left ? `0 ${(left * d.dataset.lift * vh).toFixed(1)}px` : ""; });
-      const lifting = i + 1 < layers.length ? gone[i + 1] : 0;
-      // Falls behind, then catches up again before the edge reaches the menu
-      const t = (lifting * span) / (TUCKED * vh);
-      const out = t > 0 && t < 1;
-      l.back.style.visibility = out ? "visible" : "hidden";
-      l.back.style.transform = out ? `translate3d(0, ${(4 * t * (1 - t) * TRAIL * vh).toFixed(1)}px, 0)` : "";
-    });
-  }
-  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
-  addEventListener("scroll", ask, { passive: true });
-  addEventListener("resize", () => { vh = ruler.offsetHeight || innerHeight; ask(); });
+  /* ---------- Depth on, except while the page is measured at rest ---------- */
+  const root = document.documentElement;
+  const depth = (on) => () => root.classList.toggle("lift-on", on);
+  addEventListener("resize", () => { vh = ruler.offsetHeight || innerHeight; });
   document.addEventListener("DOMContentLoaded", () => {
     if (!window.ScrollTrigger) return;
-    ScrollTrigger.addEventListener("refreshInit", clear); // it measures the page at rest
-    ScrollTrigger.addEventListener("refresh", draw);
+    ScrollTrigger.addEventListener("refreshInit", depth(false));
+    ScrollTrigger.addEventListener("refresh", depth(true));
   });
-  draw();
+  depth(true)();
 
   // Tabbing to something still covered uncovers it
   document.addEventListener("focusin", (e) => {

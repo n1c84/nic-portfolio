@@ -1,0 +1,104 @@
+/* ============================================================
+   Spacing: one size for each kind of gap, used by every section.
+   Loaded after the section styles so these are the sizes that count.
+   Change a size here and it changes across the whole page.
+   (--section, the space above and below each section, is in refine.css)
+   ============================================================ */
+:root {
+  --space-block: clamp(3.5rem, 6.5vw, 5.75rem); /* between the parts of a section */
+  --space-intro: clamp(1.5rem, 2.25vw, 2rem);   /* heading to paragraph, paragraph to button or list */
+  --space-label: 1.25rem;                       /* small label to its heading */
+  --space-text: 0.6rem;                         /* small title to its text */
+  --space-icon: 0.75rem;                        /* icon to title */
+  --space-row: clamp(1.25rem, 2vw, 1.75rem);    /* dividing line to what sits either side of it */
+  --space-line: 0.8rem;                         /* the same, in lists of single lines */
+  --space-cols: clamp(1.5rem, 2.8vw, 2.5rem);   /* between columns */
+  --space-card: clamp(2rem, 4.5vw, 4.25rem);    /* inside a card */
+}
+
+/* ---------- Sections ---------- */
+.statement { padding-block: var(--section); }
+.about > .fold__panel .about__grid { padding-block: var(--space-row) var(--space-block); }
+.poster > .fold__panel .poster__in { padding-bottom: var(--space-block); }
+
+/* ---------- Parts of a section ---------- */
+.audit__show, .audit__offer, .audit__how { margin-top: var(--space-block); }
+.build__intro, .services, .case, .steps { margin-bottom: var(--space-block); }
+.poster__work, .poster__foot { margin-top: var(--space-block); }
+#work .section-head { margin-bottom: var(--space-row); }
+
+/* ---------- Label, heading, paragraph, button ---------- */
+.audit .eyebrow, .case__kicker, .skills-heading { margin-bottom: var(--space-label); }
+.contact .eyebrow { display: flex; justify-content: center; }
+.contact__title { margin-top: var(--space-label); }
+.poster__name + .poster__meta { margin-top: var(--space-label); }
+.hero .hero__copy { gap: var(--space-intro); }
+.hero .hero__label { margin-bottom: calc(var(--space-label) - var(--space-intro)); }
+.hero .hero__actions { margin-top: 0; }
+
+.case__title, .case__text > p:not(.case__kicker), .audit__price { margin-bottom: var(--space-intro); }
+.contact__lede, .contact__links, .audit__key, .about__body, .about__stats, .poster__stat { margin-top: var(--space-intro); }
+.build-cta { gap: var(--space-intro); padding-block: var(--space-card); }
+.case { padding: var(--space-card); }
+
+/* The heading keeps to its label; the paragraph sits beside it, or below on small screens */
+.build__intro { row-gap: var(--space-label); }
+.build__title { align-self: start; }
+.section-head { gap: var(--space-label) var(--space-cols); }
+.section-head .eyebrow { margin-bottom: 0; }
+.section-head h2 { align-self: flex-start; }
+.section-head .fold__all { margin-top: calc(var(--space-intro) - var(--space-label)); padding-top: var(--space-row); }
+
+/* ---------- Icon, title, text ---------- */
+.audit__how, .steps { gap: var(--space-row) var(--space-cols); }
+.audit__how li, .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-text) var(--space-icon); align-items: start; align-content: start; padding-top: var(--space-row); }
+.audit__icon, .steps__icon { width: 2rem; height: 2rem; margin: 0; }
+.audit__how h3, .steps span { margin: 0; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.015em; }
+.audit__how p, .steps p { grid-column: 1 / -1; font-size: 1.04rem; line-height: 1.6; }
+.service { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-text) var(--space-icon); padding-block: var(--space-row); }
+.service__desc { padding-left: calc(var(--space-cols) - var(--space-icon)); }
+.case__list { gap: var(--space-line); }
+.case__list li { gap: var(--space-icon); }
+.skills-list li { gap: var(--space-text); padding-block: var(--space-row); }
+.about__stats strong, .poster__foot h4 { margin-bottom: var(--space-text); }
+
+/* ---------- Dividing lines and columns ---------- */
+.audit__offer, .about__stats, .poster__foot { padding-top: var(--space-row); }
+.audit__get { margin-bottom: var(--space-line); }
+.audit__key li, .audit__list li { padding-block: var(--space-line); }
+.about__stats, .poster__foot { gap: var(--space-row) var(--space-cols); }
+
+/* Four across needs this much room to keep each title on one line */
+@media (max-width: 1399px) {
+  .audit__how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1400px) {
+  .audit__how h3 { font-size: 1.35rem; }
+}
+
+/* ---------- Side by side becomes one above the other ---------- */
+@media (max-width: 1000px) {
+  .audit__show { row-gap: var(--space-block); margin-top: var(--space-intro); }
+}
+@media (max-width: 900px) {
+  .about__grid { row-gap: var(--space-block); }
+}
+@media (max-width: 800px) {
+  .build__lede { margin-top: calc(var(--space-intro) - var(--space-label)); padding-bottom: 0; }
+  .service { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .service__icon { width: 2rem; height: 2rem; }
+  .service__name { font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.015em; }
+  .service__desc { grid-column: 1 / -1; padding-left: 0; line-height: 1.6; }
+  .case { row-gap: var(--space-block); }
+}
+@media (max-width: 700px) {
+  .audit__how { grid-template-columns: minmax(0, 1fr); }
+  .audit__offer { row-gap: var(--space-block); }
+  .section-head > p:not(.eyebrow) { margin-top: calc(var(--space-intro) - var(--space-label)); }
+}
+@media (max-width: 600px) {
+  .contact__links { gap: var(--space-row); }
+}
+@media (max-width: 370px) {
+  .audit__how h3, .steps span, .service__name { font-size: 1.25rem; }
+}

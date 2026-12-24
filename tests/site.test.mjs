@@ -36,7 +36,7 @@ async function test(name, fn) {
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 async function open(opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, reducedMotion: opts.reducedMotion || "no-preference" });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, reducedMotion: opts.reducedMotion || "no-preference", hasTouch: !!opts.isMobile, isMobile: !!opts.isMobile });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -129,7 +129,7 @@ await test("Audit sorts the example week as it comes into view, or straight away
   const sorted = (page) => page.$$eval(".week .job--first", (js) => js.filter((j) => getComputedStyle(j).backgroundColor === "rgb(201, 162, 75)").length);
   let { page, ctx } = await open();
   assert(await sorted(page) === 0, "week is sorted before anyone sees it");
-  await page.evaluate(() => document.querySelector(".week").scrollIntoView({ block: "center" }));
+  await page.evaluate(() => { const w = document.querySelector(".week"); window.scrollTo({ top: w.getBoundingClientRect().top + scrollY + lift.ahead(w) - innerHeight * 0.3, behavior: "instant" }); });
   await page.waitForTimeout(4200);
   const total = await page.locator(".week .job--first").count();
   assert(total > 0 && await sorted(page) === total, `${await sorted(page)} of ${total} jobs marked do first`);
@@ -821,6 +821,14 @@ await test("each section lifts away in solid layers, with the next one held stil
       if (Math.abs(a.edge - 0.75) > 0.02 || Math.abs(b.edge - 0.25) > 0.02) bad.push(`${at}: edge at ${a.edge.toFixed(2)} then ${b.edge.toFixed(2)}`);
       if (a.back - a.edge < 0.03 || b.back - b.edge < 0.03) bad.push(`${at}: backing sheet does not trail behind`);
       if (!(a.body > b.body && b.body > 0)) bad.push(`${at}: contents do not rise`);
+      // Solid all the way into the corners: a hole shows as a see-through pixel
+      const holes = await page.evaluate(async (png) => {
+        const img = await createImageBitmap(await (await fetch(png)).blob());
+        const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
+        c.drawImage(img, 0, 0);
+        return c.getImageData(0, 0, img.width, img.height).data.filter((v, i) => i % 4 === 3 && v < 255).length;
+      }, `data:image/png;base64,${(await page.screenshot()).toString("base64")}`);
+      if (holes) bad.push(`${at}: ${holes} see-through pixels`);
       // The backing sheet has tucked away before the edge reaches the menu
       await liftTo(page, name, 0.88);
       const tucked = await page.$eval(`.lift--${prev} .lift__back`, (el) => el.getBoundingClientRect().bottom - el.parentElement.querySelector(".lift__sheet").getBoundingClientRect().bottom);
@@ -833,6 +841,35 @@ await test("each section lifts away in solid layers, with the next one held stil
     const gradients = await page.$$eval(".lift__sheet, .lift__back", (els) => els.filter((e) => getComputedStyle(e).backgroundImage !== "none").length);
     if (gradients) bad.push(`${gradients} layers use a gradient`);
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(`${viewport.width}px: page scrolls sideways`);
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+// iPhones run page scripts about 15 times a second during a scroll, so anything a
+// script moves judders. With scripts stopped, the layers must still keep up.
+await test("the layers move with the scroll itself, not with a script, and never jump", async () => {
+  const bad = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const { page, ctx } = await open({ viewport });
+    await page.evaluate(() => { window.lenis.destroy(); window.frame = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = () => 0; });
+    await page.waitForTimeout(100);
+    for (const [name, prev] of [["audit", "hero"], ["build", "audit"], ["design", "build"], ["contact", "design"]]) {
+      const steps = await page.evaluate(async ([name, prev]) => {
+        const top = (s) => document.querySelector(s).getBoundingClientRect().top;
+        const start = top(`.lift--${name}`) + scrollY, out = [];
+        for (let y = Math.max(-60, -start); y < innerHeight; y += 20) {
+          scrollTo({ top: start + y, behavior: "instant" });
+          await new Promise((r) => frame(() => frame(() => frame(r))));
+          out.push({ body: top(`.lift--${name} .lift__body`), back: document.querySelector(`.lift--${prev} .lift__back`).getBoundingClientRect().bottom });
+        }
+        return out;
+      }, [name, prev]);
+      const moves = steps.slice(1).map((s, i) => ({ body: steps[i].body - s.body, back: steps[i].back - s.back }));
+      // The page moves 20px a step: contents rise a little slower, the backing sheet up to a third off that
+      if (moves.some((m) => m.body < 13 || m.body > 21)) bad.push(`${viewport.width}px ${name}: contents moved ${Math.round(Math.min(...moves.map((m) => m.body)))} to ${Math.round(Math.max(...moves.map((m) => m.body)))}px a step`);
+      if (moves.some((m) => m.back < 8 || m.back > 32)) bad.push(`${viewport.width}px ${name}: backing sheet moved ${Math.round(Math.min(...moves.map((m) => m.back)))} to ${Math.round(Math.max(...moves.map((m) => m.back)))}px a step`);
+    }
     await ctx.close();
   }
   assert(bad.length === 0, bad.join("; "));
@@ -866,10 +903,10 @@ await test("phone: nothing of the last section is left behind the clock", async 
     const r = await page.evaluate(([name, prev]) => {
       const sheet = document.querySelector(`.lift--${name} .lift__sheet`), old = document.querySelector(`.lift--${prev}`);
       const s = getComputedStyle(sheet);
-      return { left: old.querySelector(".lift__sheet").getBoundingClientRect().bottom, back: getComputedStyle(old.querySelector(".lift__back")).visibility, fill: s.backgroundColor, above: s.boxShadow };
+      return { left: old.querySelector(".lift__sheet").getBoundingClientRect().bottom, back: old.querySelector(".lift__back").getBoundingClientRect().bottom, fill: s.backgroundColor, above: s.boxShadow };
     }, [name, prev]);
     if (r.left > -100) bad.push(`${name}: the section before still reaches ${Math.round(r.left)}px`);
-    if (r.back !== "hidden") bad.push(`${name}: backing sheet is still there`);
+    if (r.back > r.left) bad.push(`${name}: backing sheet is still there`);
     if (!r.above.startsWith(r.fill)) bad.push(`${name}: the strip above is ${r.above}, not ${r.fill}`);
   }
   await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
@@ -904,9 +941,120 @@ await test("tabbing never lands on something still covered", async () => {
 await test("layers keep still under reduced motion, and the page still uncovers", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   await liftTo(page, "audit", 0.5);
-  const r = await page.evaluate(() => ({ moved: document.querySelector(".lift--audit .lift__body").style.transform, under: document.querySelector(".lift--audit .lift__sheet").getBoundingClientRect().top }));
-  assert(!r.moved && Math.abs(r.under) < 1, `transform "${r.moved}", sheet at ${r.under}px`);
+  const r = await page.evaluate(() => ({ moved: document.querySelector(".lift--audit .lift__body").getBoundingClientRect().top, under: document.querySelector(".lift--audit .lift__sheet").getBoundingClientRect().top }));
+  assert(Math.abs(r.moved) < 1 && Math.abs(r.under) < 1, `contents at ${r.moved}px, sheet at ${r.under}px`);
   await ctx.close();
+});
+
+await test("each Build icon sits on the same line as its title", async () => {
+  const bad = [];
+  for (const width of [320, 390, 820, 1000, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 850 } });
+    const off = await page.evaluate(() => [...document.querySelectorAll(".steps li, .service")].flatMap((li) => {
+      const icon = li.querySelector(".icon, svg").getBoundingClientRect(), title = li.querySelector("span, h3");
+      const range = document.createRange(); range.selectNodeContents(title);
+      const first = range.getClientRects()[0], gap = Math.abs((icon.top + icon.bottom) / 2 - (first.top + first.bottom) / 2);
+      return gap < 14 && icon.right <= first.left ? [] : [`${title.textContent} (${Math.round(gap)}px)`];
+    }));
+    if (off.length) bad.push(`${width}px: ${off.join(", ")}`);
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
+});
+
+// Chromium leaves out the rules meant for iPhones; this switches them on
+const asIphone = async (page) => {
+  const css = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href && s.href.startsWith(location.origin)).flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && r.conditionText.includes("touch-callout")).map((r) => [...r.cssRules].map((x) => x.cssText).join("")).join(""));
+  assert(css.includes("site-footer"), "iPhone rules not found");
+  await page.addStyleTag({ content: css });
+  await page.waitForTimeout(500); // the smooth scroller re-measures the page
+};
+
+// Measured on Nic's phone: the expanded toolbar covers about 56px of the page there
+await test("iPhone: the footer sits clear of Safari's toolbar at the bottom of the page", async () => {
+  for (const [width, height] of [[320, 568], [402, 760], [402, 860]]) {
+    const { page, ctx } = await open({ viewport: { width, height } });
+    await asIphone(page);
+    await page.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight * 2, { immediate: true, force: true }));
+    await page.waitForTimeout(400);
+    const room = await page.evaluate(() => innerHeight - Math.max(...[...document.querySelectorAll(".site-footer span")].map((e) => e.getBoundingClientRect().bottom)));
+    assert(room >= 56 + 24 && room < 160, `${width}x${height}: footer text ends ${Math.round(room)}px above the bottom`);
+    await ctx.close();
+  }
+});
+
+// Safari can change the screen height as its toolbar shrinks and grows. In a
+// recording that threw the headline 20px up and down in the middle of a scroll.
+await test("phone: the hero keeps still when the browser's toolbar shrinks and grows", async () => {
+  const { page, ctx } = await open({ viewport: { width: 420, height: 760 }, isMobile: true });
+  const spots = () => page.evaluate(() => [".hero__title", ".hero__cap-name", ".hero .btn--accent"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)).join());
+  const before = await spots();
+  await page.setViewportSize({ width: 420, height: 800 });
+  await page.waitForTimeout(500);
+  assert(await spots() === before, `moved from ${before} to ${await spots()}`);
+  // Turning the phone still fits the hero to the new screen
+  await page.setViewportSize({ width: 800, height: 420 });
+  await page.waitForTimeout(500);
+  assert(await page.$eval(".hero", (h) => h.style.getPropertyValue("--svh")) === "420px", "hero does not refit when the phone turns");
+  await ctx.close();
+});
+
+await test("the backing sheet can never show behind the headline", async () => {
+  const { page, ctx } = await open({ viewport: { width: 420, height: 860 } });
+  const r = await page.evaluate(() => ({ tall: document.querySelector(".lift--hero .lift__back").offsetHeight / innerHeight, own: getComputedStyle(document.querySelector(".lift--hero .lift__sheet")).willChange }));
+  assert(r.tall < 0.2 && r.own === "transform", `backing sheet is ${Math.round(r.tall * 100)}% of the screen, hero layer "${r.own}"`);
+  await ctx.close();
+});
+
+// One size for each kind of gap (css/spacing.css), measured on the page
+await test("the same kind of gap is the same size in every section, project and About", async () => {
+  const bad = [];
+  for (const width of [390, 820, 1440]) {
+    const { page, ctx } = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    const kinds = await page.evaluate(async (width) => {
+      const all = (s) => [...document.querySelectorAll(s)], box = (e) => e.getBoundingClientRect(), out = {};
+      const add = (kind, name, size) => (out[kind] ??= []).push([name, Math.round(size)]);
+      const below = (kind, pairs) => pairs.forEach(([a, b]) => all(a).forEach((e, i) => add(kind, `${a} to ${b}`, box(all(b)[i]).top - box(e).bottom)));
+      const phone = width < 700;
+      add("section edge", "Audit top", box(all("#audit .eyebrow")[0]).top - box(all("#audit")[0]).top);
+      add("section edge", "Build top", box(all("#build .eyebrow")[0]).top - box(all("#build")[0]).top);
+      add("section edge", "statement top", box(all(".statement__text")[0]).top - box(all(".statement")[0]).top);
+      for (const [s, last] of [["#audit", ".audit__how"], ["#build", ".build-cta"], [".statement", ".statement__text"]]) add("section edge", `${s} bottom`, box(all(s)[0]).bottom - box(all(last)[0]).bottom);
+      below("part to part", [[".audit__show", ".audit__offer"], [".audit__offer", ".audit__how"], [".build__intro", ".services"], [".services", ".case"], [".case", ".steps"], [".steps", ".build-cta"]]);
+      below("label to heading", [[".hero__label", ".hero__title"], ["#audit .eyebrow", ".audit__title"], ["#build .eyebrow", ".build__title"], [".case__kicker", ".case__title"], ["#work .eyebrow", "#work h2"], ["#contact .eyebrow", ".contact__title"]]);
+      below("heading to paragraph to button", [[".hero__title", ".hero__sub"], [".hero__sub", ".hero__actions"], [".audit__lede", ".audit__key"], [".audit__price", ".audit__price + .btn"], [".case__title", ".case__title + p"], [".case__title + p", ".case__list"], [".build-cta__title", ".build-cta p"], [".build-cta p", ".build-cta .btn"], [".contact__title", ".contact__lede"], [".contact__lede", ".contact__links"]]);
+      if (phone) below("heading to paragraph to button", [[".audit__title", ".audit__lede"], [".build__title", ".build__lede"], ["#work h2", ".section-head p:not(.eyebrow)"]]);
+      below("title to text", [[".audit__how h3", ".audit__how p"], [".steps span", ".steps p"]]);
+      if (phone) below("title to text", [[".service__name", ".service__desc"]]);
+      for (const [row, title] of [[".audit__how li", "h3"], [".steps li", "span"], [".service", "h3"]]) for (const li of all(row)) {
+        const text = document.createRange(); text.selectNodeContents(li.querySelector(title));
+        add("icon to title", row, text.getClientRects()[0].left - box(li.querySelector("svg")).right);
+        add("line to title", row, box(li.querySelector(title)).top - box(li).top - parseFloat(getComputedStyle(li).borderTopWidth));
+      }
+      const show = async (s) => { document.querySelector(`${s} .fold__bar`).click(); await new Promise((r) => setTimeout(r, 300)); };
+      await show("#about");
+      below("heading to paragraph to button", [[".about__lede", ".about__body"], [".about__body", ".about__stats"]]);
+      below("label to heading", [[".skills-heading", ".skills-list"]]);
+      below("title to text", [[".skills-list h4", ".skills-list p"], [".about__stats strong", ".about__stats span"]]);
+      add("part to part", "About bottom", box(all(".about")[0]).bottom - box(all(".about__grid > div")[1]).bottom);
+      for (const { id } of all(".poster")) {
+        const s = `#${id}`; await show(s);
+        below("label to heading", [[`${s} .poster__name`, `${s} .poster__meta`]]);
+        below("heading to paragraph to button", [[`${s} .poster__meta`, `${s} .poster__stat`]]);
+        below("part to part", [[`${s} .poster__stat`, `${s} .poster__work`], [`${s} .poster__work`, `${s} .poster__foot`]]);
+        below("title to text", [[`${s} .poster__foot h4`, `${s} .poster__foot h4 + *`]]);
+        add("part to part", `${s} bottom`, box(all(s)[0]).bottom - box(all(`${s} .poster__foot`)[0]).bottom);
+      }
+      return out;
+    }, width);
+    for (const [kind, gaps] of Object.entries(kinds)) {
+      const sizes = gaps.map((g) => g[1]), usual = sizes.slice().sort((a, b) => a - b)[sizes.length >> 1];
+      const odd = gaps.filter((g) => Math.abs(g[1] - usual) > 2);
+      if (odd.length) bad.push(`${width}px ${kind} is ${usual}px but ${odd.map((g) => `${g[0]} is ${g[1]}`).join(", ")}`);
+    }
+    await ctx.close();
+  }
+  assert(bad.length === 0, bad.join("; "));
 });
 
 await test("Get in touch has no CV request link", async () => {

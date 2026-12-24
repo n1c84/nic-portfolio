@@ -413,6 +413,12 @@ section {
   opacity: 0;
   transform: translateY(36px);
 }
+/* A CSS transition, not a script, so it stays smooth on a phone */
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 1s cubic-bezier(0.215, 0.61, 0.355, 1), transform 1s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
 
 /* ============ Statement (word-by-word scroll reveal) ============ */
 
@@ -1019,7 +1025,7 @@ section {
   --hero-accent: var(--accent);
   --hero-ease: cubic-bezier(0.65, 0, 0.35, 1);
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--svh, 100svh);
   display: grid;
   grid-template-rows: 1fr auto;
   justify-content: stretch;

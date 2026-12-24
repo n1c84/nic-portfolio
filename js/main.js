@@ -117,15 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
       gsap.set(el, { opacity: 1, y: 0 });
       return;
     }
-    gsap.to(el, {
-      opacity: 1,
-      y: 0,
-      duration: 1,
-      ease: "power3.out",
-      scrollTrigger: {
-        trigger: el,
-        start: () => lift.from(el, "top", 88),
-      },
+    ScrollTrigger.create({
+      trigger: el,
+      start: () => lift.from(el, "top", 88),
+      once: true,
+      onEnter: () => el.classList.add("is-in"),
     });
   });
 

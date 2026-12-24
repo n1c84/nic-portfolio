@@ -24,6 +24,23 @@
   const DURATION = 5200; // ms each project stays on screen
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------- Phones and tablets: one height for the hero ----------
+     Safari can change 100svh as its toolbar shrinks and grows, which threw the
+     headline up and down mid-scroll. So it is measured once for each width. */
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    let width = 0;
+    const hold = () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
+      const ruler = document.createElement("div");
+      ruler.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden";
+      document.body.append(ruler);
+      hero.style.setProperty("--svh", `${ruler.offsetHeight}px`);
+      ruler.remove();
+    };
+    hold();
+    addEventListener("resize", hold);
+  }
 
   /* ---------- Shuffle once per page load ---------- */
   const pairs = [...stage.querySelectorAll(".hero-slide")].map((slide) => ({
