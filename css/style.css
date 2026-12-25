@@ -815,7 +815,7 @@ section {
   flex-wrap: wrap;
 }
 
-/* WhatsApp: a line of text whose name is the link */
+/* WhatsApp: plain text, because username links fail on some phones */
 .contact__handle {
   font-size: 0.95rem;
   color: var(--fg-dim);
@@ -824,20 +824,10 @@ section {
   gap: 0.35rem;
   min-height: 44px;
 }
-.contact__handle a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+.contact__handle strong {
+  font-weight: inherit;
   color: var(--fg);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
-  transition: color 0.3s var(--ease);
-}
-.contact__handle a:hover,
-.contact__handle a:focus-visible {
-  color: var(--accent);
+  user-select: all;
 }
 
 .contact__link {

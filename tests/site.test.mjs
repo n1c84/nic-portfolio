@@ -1064,11 +1064,11 @@ await test("Get in touch has no CV request link", async () => {
   await ctx.close();
 });
 
-await test("the WhatsApp name opens a chat, with a finger-sized target", async () => {
+await test("the WhatsApp name is plain text, with no phone number on the page", async () => {
   const { page, ctx } = await open({ viewport: { width: 390, height: 844 } });
-  const link = page.locator(".contact__handle a");
-  assert(await link.textContent() === "@n1c84" && await link.getAttribute("href") === "https://wa.me/n1c84", "@n1c84 does not link to WhatsApp");
-  assert((await link.boundingBox()).height >= 43.5, "WhatsApp link is too small to tap");
+  assert((await page.locator(".contact__handle").textContent()).includes("@n1c84"), "WhatsApp name is missing");
+  const html = await page.content();
+  assert(!/wa\.me|tel:|(\+?44|0)7\d{3}\s?\d{6}/.test(html), "page has a WhatsApp link or phone number");
   await ctx.close();
 });
 
